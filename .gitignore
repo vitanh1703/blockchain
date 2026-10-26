@@ -8,3 +8,6 @@ dist/
 
 # Dự án riêng, không đẩy lên repo này
 business-tour/
+
+# Tài liệu báo cáo (không đẩy lên git)
+bao-cao-hinh-anh/

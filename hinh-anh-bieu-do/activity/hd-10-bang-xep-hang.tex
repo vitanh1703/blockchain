@@ -1,0 +1,45 @@
+\documentclass[11pt,border=6pt]{standalone}
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Termes}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,shapes.geometric,calc}
+\tikzset{
+  act/.style={rectangle,rounded corners=6pt,draw,thick,fill=blue!4,align=center,font=\small,minimum height=0.8cm,inner sep=3pt},
+  dec/.style={diamond,aspect=2,draw,thick,fill=yellow!8,align=center,font=\footnotesize,inner sep=0.5pt},
+  mrg/.style={diamond,draw,thick,fill=white,minimum size=0.6cm,inner sep=0pt},
+  st/.style={circle,fill=black,minimum size=0.42cm,inner sep=0pt},
+  en/.style={circle,draw,thick,minimum size=0.5cm,inner sep=0pt,path picture={\fill[black] (path picture bounding box.center) circle (0.14);}},
+  arr/.style={thick,-{Stealth[length=2.4mm]}},
+  lbl/.style={font=\footnotesize,inner sep=1.5pt,fill=white},
+}
+\begin{document}
+\hyphenpenalty=10000 \exhyphenpenalty=10000
+\begin{tikzpicture}
+
+\draw[thick] (0,1.7000000000000002) rectangle (16.0,-13.58);
+\draw[thick] (0,0.9) -- (16.0,0.9);
+\node[font=\bfseries\small,align=center] at (3.2,1.3) {Người chơi};
+\node[font=\bfseries\small,align=center] at (11.2,1.3) {Hệ thống};
+\draw[thick] (6.4,1.7000000000000002) -- (6.4,-13.58);
+\node[st] (s) at (3.20,0.00) {};
+\node[act,text width=4.40cm] (a1) at (3.20,-1.40) {Mở bảng xếp hạng\\hoặc sảnh chờ};
+\node[act,text width=4.84cm] (b1) at (9.50,-1.40) {Đọc sự kiện GameEnded mới\\từ block cuối đã đồng bộ};
+\node[dec,text width=1.32cm] (d1) at (9.50,-3.36) {Có trận\\mới?};
+\node[act,text width=4.84cm] (b2) at (9.50,-5.32) {Gọi getGame(id), lưu trận vào bảng\\matches, cập nhật block cuối};
+\node[mrg] (m0) at (9.50,-6.86) {};
+\node[act,text width=4.84cm] (b3) at (9.50,-8.12) {Tổng hợp số trận, thắng, thua, hoà,\\lãi lỗ theo ví};
+\node[act,text width=4.84cm] (b4) at (9.50,-9.80) {Ghép nickname theo ví đã liên kết,\\sắp xếp thứ hạng};
+\node[act,text width=4.84cm] (b5) at (9.50,-11.48) {Hiển thị bảng xếp hạng và top 5 cao thủ};
+\node[en] (e) at (9.50,-12.74) {};
+\draw[arr] (s) -- (a1);
+\draw[arr] (a1) -- (b1);
+\draw[arr] (b1) -- (d1);
+\draw[arr] (d1) -- node[lbl,pos=0.45,right] {[Có]} (b2);
+\draw[arr] (d1.east) -- node[lbl,pos=0,above right]{[Không]} ++(2.9,0) |- (m0.east);
+\draw[arr] (b2) -- (m0);
+\draw[arr] (m0) -- (b3);
+\draw[arr] (b3) -- (b4);
+\draw[arr] (b4) -- (b5);
+\draw[arr] (b5) -- (e);
+\end{tikzpicture}
+\end{document}
