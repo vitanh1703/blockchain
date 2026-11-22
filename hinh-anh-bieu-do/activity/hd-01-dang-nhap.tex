@@ -1,39 +1,39 @@
-\documentclass[11pt,border=6pt]{standalone}
+\documentclass[12pt,border=6pt]{standalone}
 \usepackage{fontspec}
 \setmainfont{TeX Gyre Termes}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,shapes.geometric,calc}
 \tikzset{
-  act/.style={rectangle,rounded corners=6pt,draw,thick,fill=blue!4,align=center,font=\small,minimum height=0.8cm,inner sep=3pt},
-  dec/.style={diamond,aspect=2,draw,thick,fill=yellow!8,align=center,font=\footnotesize,inner sep=0.5pt},
+  act/.style={rectangle,rounded corners=6pt,draw,thick,fill=white,align=center,font=\normalsize,minimum height=0.9cm,inner sep=5pt},
+  dec/.style={diamond,aspect=2,draw,thick,fill=white,align=center,font=\small,inner sep=0.5pt},
   mrg/.style={diamond,draw,thick,fill=white,minimum size=0.6cm,inner sep=0pt},
   st/.style={circle,fill=black,minimum size=0.42cm,inner sep=0pt},
   en/.style={circle,draw,thick,minimum size=0.5cm,inner sep=0pt,path picture={\fill[black] (path picture bounding box.center) circle (0.14);}},
   arr/.style={thick,-{Stealth[length=2.4mm]}},
-  lbl/.style={font=\footnotesize,inner sep=1.5pt,fill=white},
+  lbl/.style={font=\small,inner sep=1.5pt,fill=white},
 }
 \begin{document}
 \hyphenpenalty=10000 \exhyphenpenalty=10000
 \begin{tikzpicture}
 
-\draw[thick] (0,1.7000000000000002) rectangle (16.0,-18.62);
-\draw[thick] (0,0.9) -- (16.0,0.9);
-\node[font=\bfseries\small,align=center] at (3.2,1.3) {Người chơi};
-\node[font=\bfseries\small,align=center] at (11.2,1.3) {Hệ thống};
-\draw[thick] (6.4,1.7000000000000002) -- (6.4,-18.62);
-\node[st] (s) at (3.20,0.00) {};
-\node[act,text width=4.40cm] (a1) at (3.20,-1.40) {Bấm “Đăng nhập bằng Google”};
-\node[act,text width=4.84cm] (b1) at (9.50,-2.80) {Tạo state ngẫu nhiên (hạn 10 phút),\\chuyển sang trang chọn tài khoản Google};
-\node[act,text width=4.40cm] (a2) at (3.20,-4.48) {Chọn tài khoản Google,\\đồng ý cấp quyền};
-\node[act,text width=4.84cm] (b2) at (9.50,-6.16) {Nhận code và state Google gửi về};
-\node[dec,text width=1.32cm] (d1) at (9.50,-7.84) {state\\hợp lệ?};
-\node[act,text width=4.84cm] (b3) at (9.50,-9.80) {Đổi code lấy ID token, lưu tài khoản,\\tạo phiên đăng nhập};
-\node[act,text width=3.19cm] (ax) at (13.95,-9.80) {Hiển thị\\thông báo lỗi};
-\node[dec,text width=1.43cm] (d2) at (9.50,-11.76) {Đã có\\nickname?};
-\node[act,text width=4.40cm] (a3) at (3.20,-13.58) {Nhập nickname};
-\node[act,text width=4.84cm] (b4) at (9.50,-14.98) {Lưu nickname, chuyển vào sảnh chờ};
-\node[mrg] (mf) at (11.20,-16.52) {};
-\node[en] (e) at (11.20,-17.78) {};
+\draw[thick] (0,1.7000000000000002) rectangle (20.2,-24.61);
+\draw[thick] (0,0.9) -- (20.2,0.9);
+\node[font=\bfseries\large,align=center] at (3.8,1.3) {Người chơi};
+\node[font=\bfseries\large,align=center] at (13.899999999999999,1.3) {Hệ thống};
+\draw[thick] (7.6,1.7000000000000002) -- (7.6,-24.61);
+\node[st] (s) at (3.80,0.00) {};
+\node[act,text width=5.60cm] (a1) at (3.80,-1.85) {Bấm “Đăng nhập bằng Google”};
+\node[act,text width=6.16cm] (b1) at (11.50,-3.70) {Tạo state ngẫu nhiên (hạn 10 phút),\\chuyển sang trang chọn tài khoản Google};
+\node[act,text width=5.60cm] (a2) at (3.80,-5.92) {Chọn tài khoản Google,\\đồng ý cấp quyền};
+\node[act,text width=6.16cm] (b2) at (11.50,-8.14) {Nhận code và state Google gửi về};
+\node[dec,text width=1.68cm] (d1) at (11.50,-10.36) {state\\hợp lệ?};
+\node[act,text width=6.16cm] (b3) at (11.50,-12.95) {Đổi code lấy ID token, lưu tài khoản,\\tạo phiên đăng nhập};
+\node[act,text width=4.06cm] (ax) at (17.60,-12.95) {Hiển thị\\thông báo lỗi};
+\node[dec,text width=1.82cm] (d2) at (11.50,-15.54) {Đã có\\nickname?};
+\node[act,text width=5.60cm] (a3) at (3.80,-17.95) {Nhập nickname};
+\node[act,text width=6.16cm] (b4) at (11.50,-19.79) {Lưu nickname, chuyển vào sảnh chờ};
+\node[mrg] (mf) at (13.90,-21.83) {};
+\node[en] (e) at (13.90,-23.50) {};
 \draw[arr] (s) -- (a1);
 \draw[arr] (a1) -| (b1);
 \draw[arr] (b1) -| (a2);

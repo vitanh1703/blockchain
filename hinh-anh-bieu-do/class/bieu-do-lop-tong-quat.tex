@@ -4,31 +4,32 @@
 \usepackage{tikz}
 \usetikzlibrary{shapes.multipart,calc}
 \tikzset{
-  cls/.style={rectangle split,rectangle split parts=3,draw,semithick,anchor=north,text width=5.9cm,font=\small,
-              rectangle split part fill={white,white,white},inner sep=3pt},
+  cls/.style={rectangle split,rectangle split parts=3,draw,semithick,anchor=north,text width=7.8cm,font=\normalsize,
+              rectangle split part fill={white,white,white},inner sep=4pt},
   as/.style={semithick},
-  m/.style={font=\footnotesize,inner sep=1pt},
+  m/.style={font=\small,inner sep=1pt},
 }
 \begin{document}
+\hyphenpenalty=10000 \exhyphenpenalty=10000
 \begin{tikzpicture}
 
 \node[cls] (User) at (0.0,0) {\centerline{\textbf{User}}\nodepart{two}\raggedright - id: Integer\\ - googleId: String\\ - email: String\\ - name: String\\ - avatarUrl: String\\ - nickname: String\\ - walletAddress: String\\ - createdAt: DateTime\\ - lastLoginAt: DateTime\nodepart{three}\raggedright + loginWithGoogle(): Session\\ + setNickname(): User\\ + linkWallet(): User\\ + logout(): void};
-\node[cls] (Session) at ($(User.south)+(0,-1.0)$) {\centerline{\textbf{Session}}\nodepart{two}\raggedright - token: String\\ - userId: Integer\\ - expiresAt: Long\nodepart{three}\raggedright + create(): String\\ + revoke(): void};
-\node[cls] (Wallet) at (7.5,0) {\centerline{\textbf{Wallet}}\nodepart{two}\raggedright - address: Address\\ - balance: Uint256\nodepart{three}\raggedright + deposit(): void\\ + withdraw(amount): void\\ + transfer(to, amount): void\\ + balanceOf(user): Uint256};
-\node[cls] (Transaction) at ($(Wallet.south)+(0,-1.0)$) {\centerline{\textbf{Transaction}}\nodepart{two}\raggedright - txType: TxType\\ - counterparty: Address\\ - amount: Uint256\\ - gameId: Uint256\\ - balanceAfter: Uint256\\ - timestamp: Uint64\nodepart{three}\raggedright + getHistoryCount(user): Uint256\\ + getHistory(user, start, count): List\textless{}Transaction\textgreater{}};
-\node[cls] (Game) at (15.0,0) {\centerline{\textbf{Game}}\nodepart{two}\raggedright - id: Uint256\\ - playerX: Address\\ - playerO: Address\\ - betAmount: Uint256\\ - winner: Address\\ - status: Status\\ - turn: Uint8\\ - moveCount: Uint16\\ - lastMoveAt: Uint64\nodepart{three}\raggedright + createRoom(bet): Uint256\\ + joinRoom(id): void\\ + cancelRoom(id): void\\ + makeMove(id, x, y): void\\ + resign(id): void\\ + claimTimeout(id): void};
-\node[cls] (Board) at ($(Game.south)+(0,-1.0)$) {\centerline{\textbf{Board}}\nodepart{two}\raggedright - gameId: Uint256\\ - cells: Uint8[225]\nodepart{three}\raggedright + getBoard(id): Uint8[225]\\ + isFiveInRow(): Boolean};
-\node[cls] (Match) at ($(Board.south)+(0,-1.0)$) {\centerline{\textbf{Match}}\nodepart{two}\raggedright - gameId: Integer\\ - playerX: String\\ - playerO: String\\ - betWei: Decimal\\ - winner: String\\ - rewardWei: Decimal\\ - reason: String\\ - blockNumber: Long\\ - txHash: String\\ - endedAt: Long\nodepart{three}\raggedright + syncFromEvents(): void\\ + getLeaderboard(): List\textless{}Stat\textgreater{}};
+\node[cls] (Session) at ($(User.south)+(0,-1.6)$) {\centerline{\textbf{Session}}\nodepart{two}\raggedright - token: String\\ - userId: Integer\\ - expiresAt: Long\nodepart{three}\raggedright + create(): String\\ + revoke(): void};
+\node[cls] (Wallet) at (10.4,0) {\centerline{\textbf{Wallet}}\nodepart{two}\raggedright - address: Address\\ - balance: Uint256\nodepart{three}\raggedright + deposit(): void\\ + withdraw(amount): void\\ + transfer(to, amount): void\\ + balanceOf(user): Uint256};
+\node[cls] (Transaction) at ($(Wallet.south)+(0,-1.6)$) {\centerline{\textbf{Transaction}}\nodepart{two}\raggedright - txType: TxType\\ - counterparty: Address\\ - amount: Uint256\\ - gameId: Uint256\\ - balanceAfter: Uint256\\ - timestamp: Uint64\nodepart{three}\raggedright + getHistoryCount(user): Uint256\\ + getHistory(user, start, count): List\textless{}Transaction\textgreater{}};
+\node[cls] (Game) at (20.8,0) {\centerline{\textbf{Game}}\nodepart{two}\raggedright - id: Uint256\\ - playerX: Address\\ - playerO: Address\\ - betAmount: Uint256\\ - winner: Address\\ - status: Status\\ - turn: Uint8\\ - moveCount: Uint16\\ - lastMoveAt: Uint64\nodepart{three}\raggedright + createRoom(bet): Uint256\\ + joinRoom(id): void\\ + cancelRoom(id): void\\ + makeMove(id, x, y): void\\ + resign(id): void\\ + claimTimeout(id): void};
+\node[cls] (Board) at ($(Game.south)+(0,-1.6)$) {\centerline{\textbf{Board}}\nodepart{two}\raggedright - gameId: Uint256\\ - cells: Uint8[225]\nodepart{three}\raggedright + getBoard(id): Uint8[225]\\ + isFiveInRow(): Boolean};
+\node[cls] (Match) at ($(Board.south)+(0,-1.6)$) {\centerline{\textbf{Match}}\nodepart{two}\raggedright - gameId: Integer\\ - playerX: String\\ - playerO: String\\ - betWei: Decimal\\ - winner: String\\ - rewardWei: Decimal\\ - reason: String\\ - blockNumber: Long\\ - txHash: String\\ - endedAt: Long\nodepart{three}\raggedright + syncFromEvents(): void\\ + getLeaderboard(): List\textless{}Stat\textgreater{}};
 \draw[as] (User.south) -- node[m,pos=0.15,right]{1} node[m,pos=0.85,right]{0..n} (Session.north);
-\draw[as] (User.east) -| (3.75,0 |- Wallet.west) -- (Wallet.west);
+\draw[as] (User.east) -| (5.20,0 |- Wallet.west) -- (Wallet.west);
 \node[m,anchor=south east] at ($(Wallet.west)+(-0.08,0.02)$) {0..1};
 \node[m,anchor=south west] at ($(User.east)+(0.08,0.02)$) {1};
 \draw[as] (Wallet.south) -- node[m,pos=0.15,right]{1} node[m,pos=0.85,right]{0..n} (Transaction.north);
-\draw[as] (Wallet.east) -| (11.25,0 |- Game.west) -- (Game.west);
+\draw[as] (Wallet.east) -| (15.60,0 |- Game.west) -- (Game.west);
 \node[m,anchor=south east] at ($(Game.west)+(-0.08,0.02)$) {0..n};
 \node[m,anchor=south west] at ($(Wallet.east)+(0.08,0.02)$) {2};
 \draw[as] (Game.south) -- node[m,pos=0.15,right]{1} node[m,pos=0.85,right]{1} (Board.north);
-\draw[as] (Game.east) -| (19.00,0 |- Match.east) -- (Match.east);
+\draw[as] (Game.east) -| (25.80,0 |- Match.east) -- (Match.east);
 \node[m,anchor=south west] at ($(Match.east)+(0.08,0.02)$) {0..1};
 \node[m,anchor=south west] at ($(Game.east)+(0.08,0.02)$) {1};
 \end{tikzpicture}

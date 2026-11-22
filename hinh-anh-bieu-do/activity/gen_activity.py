@@ -6,22 +6,22 @@ moi dau ra (hien thi, thong bao, cap nhat giao dien) va nut ket thuc dat o lan H
 import pathlib
 
 HERE = pathlib.Path(__file__).parent
-RS = 1.4  # khoang cach giua 2 hang (cm)
-WF = 1.1  # he so noi rong o chu (bu cho co chu 11pt)
+RS = 1.85  # khoang cach giua 2 hang (cm)
+WF = 1.4  # he so noi rong o chu (bu cho co chu 11pt)
 
-PREAMBLE = r"""\documentclass[11pt,border=6pt]{standalone}
+PREAMBLE = r"""\documentclass[12pt,border=6pt]{standalone}
 \usepackage{fontspec}
 \setmainfont{TeX Gyre Termes}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,shapes.geometric,calc}
 \tikzset{
-  act/.style={rectangle,rounded corners=6pt,draw,thick,fill=blue!4,align=center,font=\small,minimum height=0.8cm,inner sep=3pt},
-  dec/.style={diamond,aspect=2,draw,thick,fill=yellow!8,align=center,font=\footnotesize,inner sep=0.5pt},
+  act/.style={rectangle,rounded corners=6pt,draw,thick,fill=white,align=center,font=\normalsize,minimum height=0.9cm,inner sep=5pt},
+  dec/.style={diamond,aspect=2,draw,thick,fill=white,align=center,font=\small,inner sep=0.5pt},
   mrg/.style={diamond,draw,thick,fill=white,minimum size=0.6cm,inner sep=0pt},
   st/.style={circle,fill=black,minimum size=0.42cm,inner sep=0pt},
   en/.style={circle,draw,thick,minimum size=0.5cm,inner sep=0pt,path picture={\fill[black] (path picture bounding box.center) circle (0.14);}},
   arr/.style={thick,-{Stealth[length=2.4mm]}},
-  lbl/.style={font=\footnotesize,inner sep=1.5pt,fill=white},
+  lbl/.style={font=\small,inner sep=1.5pt,fill=white},
 }
 \begin{document}
 \hyphenpenalty=10000 \exhyphenpenalty=10000
@@ -46,7 +46,7 @@ def build(name, lanes, nodes, edges, rows=None):
     out.append(rf"\draw[thick] (0,{top}) -- ({total},{top});")
     acc = 0.0
     for i, (lane, w) in enumerate(lanes):
-        out.append(rf"\node[font=\bfseries\small,align=center] at ({acc + w / 2},{top + 0.4}) {{{lane}}};")
+        out.append(rf"\node[font=\bfseries\large,align=center] at ({acc + w / 2},{top + 0.4}) {{{lane}}};")
         if i:
             out.append(rf"\draw[thick] ({acc},{top + 0.8}) -- ({acc},{bottom:.2f});")
         acc += w
@@ -96,8 +96,8 @@ def bypass(a, b, label, d=1.0, side="east"):
 
 # ---------------- Biểu đồ hoạt động: Ví điện tử & Cờ caro đặt cược ----------------
 # Hai làn: Người chơi (chỉ thao tác của người chơi) | Hệ thống (web, backend, smart contract; mọi nút kết thúc).
-USR, SYS = ("Người chơi", 6.4), ("Hệ thống", 9.6)
-M, R = -1.7, 2.75   # cột chính / cột phụ trong làn Hệ thống
+USR, SYS = ("Người chơi", 7.6), ("Hệ thống", 12.6)
+M, R = -2.4, 3.7   # cột chính / cột phụ trong làn Hệ thống
 WM, WR = 4.4, 2.9   # độ rộng chữ của ô ở cột chính / cột phụ
 
 # 1. Đăng nhập bằng Google

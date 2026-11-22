@@ -1,13 +1,13 @@
-\documentclass[border=6pt]{standalone}
+\documentclass[12pt,border=6pt]{standalone}
 \usepackage{fontspec}
 \setmainfont{TeX Gyre Termes}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric}
 \tikzset{
-  uc/.style={ellipse,draw,thick,fill=blue!4,minimum width=4.6cm,minimum height=0.95cm,inner sep=1pt,align=center,font=\small},
+  uc/.style={ellipse,draw,thick,fill=white,minimum width=5.6cm,minimum height=1.15cm,inner sep=1pt,align=center,font=\normalsize},
   ln/.style={thick},
   gen/.style={thick,-{Triangle[open,length=3mm,width=3mm]}},
-  dep/.style={thick,dashed,-{Stealth[length=2.5mm]},font=\footnotesize\itshape},
+  dep/.style={thick,dashed,-{Stealth[length=2.5mm]},font=\small\itshape},
 }
 % \actor{name}{x}{y}{label}
 \newcommand{\actor}[4]{%
@@ -17,40 +17,40 @@
   \draw[thick] (#2,#3-0.25) -- (#2-0.28,#3-0.7);
   \draw[thick] (#2,#3-0.25) -- (#2+0.28,#3-0.7);
   \coordinate (#1) at (#2,#3);
-  \node[anchor=north,align=center,font=\small\bfseries] at (#2,#3-0.75) {#4};
+  \node[anchor=north,align=center,font=\normalsize\bfseries] at (#2,#3-0.75) {#4};
 }
 \begin{document}
 \begin{tikzpicture}
 % ranh giới hệ thống
-\draw[thick,rounded corners=4pt] (3.2,-0.75) rectangle (14.5,12.95);
+\draw[thick,rounded corners=4pt] (2.3,-0.9) rectangle (16.6,16.55);
 
 % --- use case của người chơi (cột trái)
-\node[uc] (u1)  at (5.8,12.1) {Đăng nhập bằng Google};
-\node[uc] (u2)  at (5.8,10.9) {Đặt nickname};
-\node[uc] (u3)  at (5.8,9.7)  {Liên kết ví MetaMask};
-\node[uc] (u4)  at (5.8,8.5)  {Nạp tiền vào ví game};
-\node[uc] (u5)  at (5.8,7.3)  {Rút tiền về MetaMask};
-\node[uc] (u6)  at (5.8,6.1)  {Chuyển tiền cho\\ người chơi khác};
-\node[uc] (u7)  at (5.8,4.9)  {Xem số dư,\\ lịch sử giao dịch};
-\node[uc] (u8)  at (5.8,3.7)  {Tạo, huỷ phòng cược};
-\node[uc] (u9)  at (5.8,2.5)  {Vào phòng, đánh cờ};
-\node[uc] (u10) at (5.8,1.3)  {Đầu hàng, nhận thắng\\ khi đối thủ hết giờ};
-\node[uc] (u11) at (5.8,0.1)  {Xem bảng xếp hạng};
+\node[uc] (u1) at (5.6,15.60) {Đăng nhập bằng Google};
+\node[uc] (u2) at (5.6,14.05) {Đặt nickname};
+\node[uc] (u3) at (5.6,12.50)  {Liên kết ví MetaMask};
+\node[uc] (u4) at (5.6,10.95)  {Nạp tiền vào ví game};
+\node[uc] (u5) at (5.6,9.40)  {Rút tiền về MetaMask};
+\node[uc] (u6) at (5.6,7.85)  {Chuyển tiền cho\\ người chơi khác};
+\node[uc] (u7) at (5.6,6.30)  {Xem số dư,\\ lịch sử giao dịch};
+\node[uc] (u8) at (5.6,4.75)  {Tạo, huỷ phòng cược};
+\node[uc] (u9) at (5.6,3.20)  {Vào phòng, đánh cờ};
+\node[uc] (u10) at (5.6,1.65)  {Đầu hàng, nhận thắng\\ khi đối thủ hết giờ};
+\node[uc] (u11) at (5.6,0.10)  {Xem bảng xếp hạng};
 
 % --- cột phải
-\node[uc] (a1) at (11.9,11.0) {Triển khai smart contract};
-\node[uc] (a2) at (11.9,9.6)  {Nhận phí sàn 2\% mỗi trận};
-\node[uc] (a3) at (11.9,8.2)  {Rút phí sàn về MetaMask};
-\node[uc] (s0) at (11.9,2.5)  {Kiểm tra 5 quân liên tiếp,\\ trả thưởng tự động};
+\node[uc] (a1) at (13.0,14.20) {Triển khai smart contract};
+\node[uc] (a2) at (13.0,12.40)  {Nhận phí sàn 2\% mỗi trận};
+\node[uc] (a3) at (13.0,10.60)  {Rút phí sàn về MetaMask};
+\node[uc] (s0) at (13.0,3.20)  {Kiểm tra 5 quân liên tiếp,\\ trả thưởng tự động};
 
 \draw[dep] (u9) -- node[above] {«include»} (s0);
 
 % --- tác nhân
-\actor{K}{1.0}{6.1}{Người chơi}
-\actor{Q}{16.6}{9.6}{Quản trị viên}
-\foreach \u in {u1,u2,u3,u4,u5,u6,u7,u8,u9,u10,u11} \draw[ln] (1.4,6.2) -- (\u.west);
-\foreach \u in {a1,a2,a3} \draw[ln] (16.2,9.7) -- (\u.east);
+\actor{K}{0.6}{7.85}{Người chơi}
+\actor{Q}{18.4}{12.40}{Quản trị viên}
+\foreach \u in {u1,u2,u3,u4,u5,u6,u7,u8,u9,u10,u11} \draw[ln] (1.0,7.95) -- (\u.west);
+\foreach \u in {a1,a2,a3} \draw[ln] (18.0,12.50) -- (\u.east);
 % tổng quát hoá: Quản trị viên -> Người chơi
-\draw[gen] (17.0,9.75) -- (17.6,9.75) -- (17.6,-1.3) -- (1.0,-1.3) -- (1.0,4.85);
+\draw[gen] (18.8,12.55) -- (20.2,12.55) -- (20.2,-1.6) -- (0.6,-1.6) -- (0.6,6.30);
 \end{tikzpicture}
 \end{document}

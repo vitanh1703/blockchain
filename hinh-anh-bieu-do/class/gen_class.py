@@ -4,8 +4,8 @@ Chạy: python gen_class.py -> bieu-do-lop-tong-quat.tex"""
 import pathlib
 
 HERE = pathlib.Path(__file__).parent
-GAP = 1.0    # cm: khoảng cách dọc giữa 2 lớp cùng cột (đủ chỗ ghi bội số)
-X = [0.0, 7.5, 15.0]   # tâm các cột
+GAP = 1.6    # cm: khoảng cách dọc giữa 2 lớp cùng cột (đủ chỗ ghi bội số)
+X = [0.0, 10.4, 20.8]   # tâm các cột
 
 # mỗi lớp: (thuộc tính, phương thức); phương thức lấy theo API backend / hàm của smart contract
 CLS = {
@@ -39,12 +39,13 @@ PRE = r"""\documentclass[border=8pt]{standalone}
 \usepackage{tikz}
 \usetikzlibrary{shapes.multipart,calc}
 \tikzset{
-  cls/.style={rectangle split,rectangle split parts=3,draw,semithick,anchor=north,text width=5.9cm,font=\small,
-              rectangle split part fill={white,white,white},inner sep=3pt},
+  cls/.style={rectangle split,rectangle split parts=3,draw,semithick,anchor=north,text width=7.8cm,font=\normalsize,
+              rectangle split part fill={white,white,white},inner sep=4pt},
   as/.style={semithick},
-  m/.style={font=\footnotesize,inner sep=1pt},
+  m/.style={font=\small,inner sep=1pt},
 }
 \begin{document}
+\hyphenpenalty=10000 \exhyphenpenalty=10000
 \begin{tikzpicture}
 """
 
@@ -90,7 +91,7 @@ link("User", "Wallet", bus(0, 1), "1", "0..1")    # tài khoản liên kết t�
 vertical("Wallet", "Transaction", "1", "0..n")    # mỗi ví có lịch sử giao dịch
 link("Wallet", "Game", bus(1, 2), "2", "0..n")    # mỗi ván có 2 người chơi đặt cược
 vertical("Game", "Board", "1", "1")               # mỗi ván có một bàn cờ 15x15
-link("Game", "Match", X[2] + 4.0, "1", "0..1")     # ván kết thúc được đồng bộ thành một trận
+link("Game", "Match", X[2] + 5.0, "1", "0..1")     # ván kết thúc được đồng bộ thành một trận
 
 out.append(r"\end{tikzpicture}" + "\n" + r"\end{document}" + "\n")
 (HERE / "bieu-do-lop-tong-quat.tex").write_text("\n".join(out), encoding="utf-8")

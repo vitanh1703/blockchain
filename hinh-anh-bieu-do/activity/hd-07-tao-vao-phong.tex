@@ -1,40 +1,40 @@
-\documentclass[11pt,border=6pt]{standalone}
+\documentclass[12pt,border=6pt]{standalone}
 \usepackage{fontspec}
 \setmainfont{TeX Gyre Termes}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,shapes.geometric,calc}
 \tikzset{
-  act/.style={rectangle,rounded corners=6pt,draw,thick,fill=blue!4,align=center,font=\small,minimum height=0.8cm,inner sep=3pt},
-  dec/.style={diamond,aspect=2,draw,thick,fill=yellow!8,align=center,font=\footnotesize,inner sep=0.5pt},
+  act/.style={rectangle,rounded corners=6pt,draw,thick,fill=white,align=center,font=\normalsize,minimum height=0.9cm,inner sep=5pt},
+  dec/.style={diamond,aspect=2,draw,thick,fill=white,align=center,font=\small,inner sep=0.5pt},
   mrg/.style={diamond,draw,thick,fill=white,minimum size=0.6cm,inner sep=0pt},
   st/.style={circle,fill=black,minimum size=0.42cm,inner sep=0pt},
   en/.style={circle,draw,thick,minimum size=0.5cm,inner sep=0pt,path picture={\fill[black] (path picture bounding box.center) circle (0.14);}},
   arr/.style={thick,-{Stealth[length=2.4mm]}},
-  lbl/.style={font=\footnotesize,inner sep=1.5pt,fill=white},
+  lbl/.style={font=\small,inner sep=1.5pt,fill=white},
 }
 \begin{document}
 \hyphenpenalty=10000 \exhyphenpenalty=10000
 \begin{tikzpicture}
 
-\draw[thick] (0,1.7000000000000002) rectangle (16.0,-15.26);
-\draw[thick] (0,0.9) -- (16.0,0.9);
-\node[font=\bfseries\small,align=center] at (3.2,1.3) {Người chơi};
-\node[font=\bfseries\small,align=center] at (11.2,1.3) {Hệ thống};
-\draw[thick] (6.4,1.7000000000000002) -- (6.4,-15.26);
-\node[st] (s) at (3.20,0.00) {};
-\node[act,text width=4.84cm] (a1) at (3.20,-1.40) {Nhập mức cược, bấm “Tạo phòng”,\\xác nhận trên MetaMask};
-\node[act,text width=4.84cm] (b1) at (9.50,-1.40) {Kiểm tra số dư ví game của người tạo};
-\node[dec,text width=1.32cm] (d1) at (9.50,-3.36) {Đủ tiền\\cược?};
-\node[act,text width=3.19cm] (ax) at (13.95,-3.36) {Hiển thị lỗi số\\dư không đủ};
-\node[en] (e2) at (13.95,-4.76) {};
-\node[act,text width=4.84cm] (b2) at (9.50,-5.32) {Trừ tiền cược, tạo ván ở trạng thái\\Waiting, hiện trên sảnh chờ};
-\node[dec,text width=1.54cm] (d2) at (9.50,-7.28) {Có đối thủ\\vào phòng?};
-\node[act,text width=4.40cm] (a2) at (3.20,-9.24) {Bấm “Huỷ phòng”};
-\node[act,text width=3.19cm] (b3) at (13.95,-9.24) {Đối thủ xác nhận\\joinRoom(id): trừ\\cược của đối thủ};
-\node[act,text width=4.84cm] (b5) at (9.50,-11.06) {Hoàn tiền cược cho người tạo,\\ván chuyển Cancelled};
-\node[act,text width=3.19cm] (b4) at (13.95,-11.34) {Chuyển Playing, mở\\bàn cờ, người tạo\\đi trước};
-\node[mrg] (mf) at (11.20,-13.16) {};
-\node[en] (e) at (11.20,-14.42) {};
+\draw[thick] (0,1.7000000000000002) rectangle (20.2,-20.17);
+\draw[thick] (0,0.9) -- (20.2,0.9);
+\node[font=\bfseries\large,align=center] at (3.8,1.3) {Người chơi};
+\node[font=\bfseries\large,align=center] at (13.899999999999999,1.3) {Hệ thống};
+\draw[thick] (7.6,1.7000000000000002) -- (7.6,-20.17);
+\node[st] (s) at (3.80,0.00) {};
+\node[act,text width=6.16cm] (a1) at (3.80,-1.85) {Nhập mức cược, bấm “Tạo phòng”,\\xác nhận trên MetaMask};
+\node[act,text width=6.16cm] (b1) at (11.50,-1.85) {Kiểm tra số dư ví game của người tạo};
+\node[dec,text width=1.68cm] (d1) at (11.50,-4.44) {Đủ tiền\\cược?};
+\node[act,text width=4.06cm] (ax) at (17.60,-4.44) {Hiển thị lỗi số\\dư không đủ};
+\node[en] (e2) at (17.60,-6.29) {};
+\node[act,text width=6.16cm] (b2) at (11.50,-7.03) {Trừ tiền cược, tạo ván ở trạng thái\\Waiting, hiện trên sảnh chờ};
+\node[dec,text width=1.96cm] (d2) at (11.50,-9.62) {Có đối thủ\\vào phòng?};
+\node[act,text width=5.60cm] (a2) at (3.80,-12.21) {Bấm “Huỷ phòng”};
+\node[act,text width=4.06cm] (b3) at (17.60,-12.21) {Đối thủ xác nhận\\joinRoom(id): trừ\\cược của đối thủ};
+\node[act,text width=6.16cm] (b5) at (11.50,-14.62) {Hoàn tiền cược cho người tạo,\\ván chuyển Cancelled};
+\node[act,text width=4.06cm] (b4) at (17.60,-14.98) {Chuyển Playing, mở\\bàn cờ, người tạo\\đi trước};
+\node[mrg] (mf) at (13.90,-17.39) {};
+\node[en] (e) at (13.90,-19.06) {};
 \draw[arr] (s) -- (a1);
 \draw[arr] (a1) -- (b1);
 \draw[arr] (b1) -- (d1);

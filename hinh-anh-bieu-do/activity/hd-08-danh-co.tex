@@ -1,39 +1,39 @@
-\documentclass[11pt,border=6pt]{standalone}
+\documentclass[12pt,border=6pt]{standalone}
 \usepackage{fontspec}
 \setmainfont{TeX Gyre Termes}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,shapes.geometric,calc}
 \tikzset{
-  act/.style={rectangle,rounded corners=6pt,draw,thick,fill=blue!4,align=center,font=\small,minimum height=0.8cm,inner sep=3pt},
-  dec/.style={diamond,aspect=2,draw,thick,fill=yellow!8,align=center,font=\footnotesize,inner sep=0.5pt},
+  act/.style={rectangle,rounded corners=6pt,draw,thick,fill=white,align=center,font=\normalsize,minimum height=0.9cm,inner sep=5pt},
+  dec/.style={diamond,aspect=2,draw,thick,fill=white,align=center,font=\small,inner sep=0.5pt},
   mrg/.style={diamond,draw,thick,fill=white,minimum size=0.6cm,inner sep=0pt},
   st/.style={circle,fill=black,minimum size=0.42cm,inner sep=0pt},
   en/.style={circle,draw,thick,minimum size=0.5cm,inner sep=0pt,path picture={\fill[black] (path picture bounding box.center) circle (0.14);}},
   arr/.style={thick,-{Stealth[length=2.4mm]}},
-  lbl/.style={font=\footnotesize,inner sep=1.5pt,fill=white},
+  lbl/.style={font=\small,inner sep=1.5pt,fill=white},
 }
 \begin{document}
 \hyphenpenalty=10000 \exhyphenpenalty=10000
 \begin{tikzpicture}
 
-\draw[thick] (0,1.7000000000000002) rectangle (16.0,-14.84);
-\draw[thick] (0,0.9) -- (16.0,0.9);
-\node[font=\bfseries\small,align=center] at (3.2,1.3) {Người chơi};
-\node[font=\bfseries\small,align=center] at (11.2,1.3) {Hệ thống};
-\draw[thick] (6.4,1.7000000000000002) -- (6.4,-14.84);
-\node[st] (s) at (3.20,0.00) {};
-\node[act,text width=4.84cm] (a1) at (3.20,-1.40) {Chọn ô trên bàn cờ, xác nhận\\makeMove trên MetaMask};
-\node[act,text width=4.84cm] (b1) at (9.50,-1.40) {Smart contract kiểm tra đúng lượt,\\còn thời gian, ô còn trống};
-\node[dec,text width=1.21cm] (d1) at (9.50,-3.50) {Hợp lệ?};
-\node[act,text width=3.19cm] (ax) at (13.95,-3.50) {Hiển thị lỗi, giữ\\nguyên bàn cờ};
-\node[en] (e2) at (13.95,-4.90) {};
-\node[act,text width=4.84cm] (b2) at (9.50,-5.46) {Ghi quân lên bàn cờ, tăng số nước đi};
-\node[dec,text width=1.54cm] (d2) at (9.50,-7.28) {Đủ 5 quân\\liên tiếp?};
-\node[act,text width=3.19cm] (b5) at (13.95,-7.28) {Đổi lượt cho đối thủ\\(đầy bàn thì hoà,\\hoàn cược)};
-\node[act,text width=4.84cm] (b3) at (9.50,-9.24) {Kết thúc ván, cộng 98\% hũ cược cho\\người thắng, 2\% phí sàn};
-\node[act,text width=4.84cm] (b4) at (9.50,-11.06) {Phát sự kiện GameEnded, hiển thị kết quả,\\tô sáng 5 quân thắng};
-\node[mrg] (mf) at (11.20,-12.74) {};
-\node[en] (e) at (11.20,-14.00) {};
+\draw[thick] (0,1.7000000000000002) rectangle (20.2,-19.61);
+\draw[thick] (0,0.9) -- (20.2,0.9);
+\node[font=\bfseries\large,align=center] at (3.8,1.3) {Người chơi};
+\node[font=\bfseries\large,align=center] at (13.899999999999999,1.3) {Hệ thống};
+\draw[thick] (7.6,1.7000000000000002) -- (7.6,-19.61);
+\node[st] (s) at (3.80,0.00) {};
+\node[act,text width=6.16cm] (a1) at (3.80,-1.85) {Chọn ô trên bàn cờ, xác nhận\\makeMove trên MetaMask};
+\node[act,text width=6.16cm] (b1) at (11.50,-1.85) {Smart contract kiểm tra đúng lượt,\\còn thời gian, ô còn trống};
+\node[dec,text width=1.54cm] (d1) at (11.50,-4.62) {Hợp lệ?};
+\node[act,text width=4.06cm] (ax) at (17.60,-4.62) {Hiển thị lỗi, giữ\\nguyên bàn cờ};
+\node[en] (e2) at (17.60,-6.48) {};
+\node[act,text width=6.16cm] (b2) at (11.50,-7.21) {Ghi quân lên bàn cờ, tăng số nước đi};
+\node[dec,text width=1.96cm] (d2) at (11.50,-9.62) {Đủ 5 quân\\liên tiếp?};
+\node[act,text width=4.06cm] (b5) at (17.60,-9.62) {Đổi lượt cho đối thủ\\(đầy bàn thì hoà,\\hoàn cược)};
+\node[act,text width=6.16cm] (b3) at (11.50,-12.21) {Kết thúc ván, cộng 98\% hũ cược cho\\người thắng, 2\% phí sàn};
+\node[act,text width=6.16cm] (b4) at (11.50,-14.62) {Phát sự kiện GameEnded, hiển thị kết quả,\\tô sáng 5 quân thắng};
+\node[mrg] (mf) at (13.90,-16.84) {};
+\node[en] (e) at (13.90,-18.50) {};
 \draw[arr] (s) -- (a1);
 \draw[arr] (a1) -- (b1);
 \draw[arr] (b1) -- (d1);

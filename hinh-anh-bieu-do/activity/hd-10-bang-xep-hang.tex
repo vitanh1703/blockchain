@@ -1,36 +1,36 @@
-\documentclass[11pt,border=6pt]{standalone}
+\documentclass[12pt,border=6pt]{standalone}
 \usepackage{fontspec}
 \setmainfont{TeX Gyre Termes}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,shapes.geometric,calc}
 \tikzset{
-  act/.style={rectangle,rounded corners=6pt,draw,thick,fill=blue!4,align=center,font=\small,minimum height=0.8cm,inner sep=3pt},
-  dec/.style={diamond,aspect=2,draw,thick,fill=yellow!8,align=center,font=\footnotesize,inner sep=0.5pt},
+  act/.style={rectangle,rounded corners=6pt,draw,thick,fill=white,align=center,font=\normalsize,minimum height=0.9cm,inner sep=5pt},
+  dec/.style={diamond,aspect=2,draw,thick,fill=white,align=center,font=\small,inner sep=0.5pt},
   mrg/.style={diamond,draw,thick,fill=white,minimum size=0.6cm,inner sep=0pt},
   st/.style={circle,fill=black,minimum size=0.42cm,inner sep=0pt},
   en/.style={circle,draw,thick,minimum size=0.5cm,inner sep=0pt,path picture={\fill[black] (path picture bounding box.center) circle (0.14);}},
   arr/.style={thick,-{Stealth[length=2.4mm]}},
-  lbl/.style={font=\footnotesize,inner sep=1.5pt,fill=white},
+  lbl/.style={font=\small,inner sep=1.5pt,fill=white},
 }
 \begin{document}
 \hyphenpenalty=10000 \exhyphenpenalty=10000
 \begin{tikzpicture}
 
-\draw[thick] (0,1.7000000000000002) rectangle (16.0,-13.58);
-\draw[thick] (0,0.9) -- (16.0,0.9);
-\node[font=\bfseries\small,align=center] at (3.2,1.3) {Người chơi};
-\node[font=\bfseries\small,align=center] at (11.2,1.3) {Hệ thống};
-\draw[thick] (6.4,1.7000000000000002) -- (6.4,-13.58);
-\node[st] (s) at (3.20,0.00) {};
-\node[act,text width=4.40cm] (a1) at (3.20,-1.40) {Mở bảng xếp hạng\\hoặc sảnh chờ};
-\node[act,text width=4.84cm] (b1) at (9.50,-1.40) {Đọc sự kiện GameEnded mới\\từ block cuối đã đồng bộ};
-\node[dec,text width=1.32cm] (d1) at (9.50,-3.36) {Có trận\\mới?};
-\node[act,text width=4.84cm] (b2) at (9.50,-5.32) {Gọi getGame(id), lưu trận vào bảng\\matches, cập nhật block cuối};
-\node[mrg] (m0) at (9.50,-6.86) {};
-\node[act,text width=4.84cm] (b3) at (9.50,-8.12) {Tổng hợp số trận, thắng, thua, hoà,\\lãi lỗ theo ví};
-\node[act,text width=4.84cm] (b4) at (9.50,-9.80) {Ghép nickname theo ví đã liên kết,\\sắp xếp thứ hạng};
-\node[act,text width=4.84cm] (b5) at (9.50,-11.48) {Hiển thị bảng xếp hạng và top 5 cao thủ};
-\node[en] (e) at (9.50,-12.74) {};
+\draw[thick] (0,1.7000000000000002) rectangle (20.2,-17.95);
+\draw[thick] (0,0.9) -- (20.2,0.9);
+\node[font=\bfseries\large,align=center] at (3.8,1.3) {Người chơi};
+\node[font=\bfseries\large,align=center] at (13.899999999999999,1.3) {Hệ thống};
+\draw[thick] (7.6,1.7000000000000002) -- (7.6,-17.95);
+\node[st] (s) at (3.80,0.00) {};
+\node[act,text width=5.60cm] (a1) at (3.80,-1.85) {Mở bảng xếp hạng\\hoặc sảnh chờ};
+\node[act,text width=6.16cm] (b1) at (11.50,-1.85) {Đọc sự kiện GameEnded mới\\từ block cuối đã đồng bộ};
+\node[dec,text width=1.68cm] (d1) at (11.50,-4.44) {Có trận\\mới?};
+\node[act,text width=6.16cm] (b2) at (11.50,-7.03) {Gọi getGame(id), lưu trận vào bảng\\matches, cập nhật block cuối};
+\node[mrg] (m0) at (11.50,-9.07) {};
+\node[act,text width=6.16cm] (b3) at (11.50,-10.73) {Tổng hợp số trận, thắng, thua, hoà,\\lãi lỗ theo ví};
+\node[act,text width=6.16cm] (b4) at (11.50,-12.95) {Ghép nickname theo ví đã liên kết,\\sắp xếp thứ hạng};
+\node[act,text width=6.16cm] (b5) at (11.50,-15.17) {Hiển thị bảng xếp hạng và top 5 cao thủ};
+\node[en] (e) at (11.50,-16.84) {};
 \draw[arr] (s) -- (a1);
 \draw[arr] (a1) -- (b1);
 \draw[arr] (b1) -- (d1);
