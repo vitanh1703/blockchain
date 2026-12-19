@@ -25,27 +25,26 @@
 \node[act,text width=6.16cm] (a1) at (3.80,-1.85) {Chọn ô trên bàn cờ, xác nhận\\makeMove trên MetaMask};
 \node[act,text width=6.16cm] (b1) at (11.50,-1.85) {Smart contract kiểm tra đúng lượt,\\còn thời gian, ô còn trống};
 \node[dec,text width=1.54cm] (d1) at (11.50,-4.62) {Hợp lệ?};
-\node[act,text width=4.06cm] (ax) at (17.60,-4.62) {Hiển thị lỗi, giữ\\nguyên bàn cờ};
-\node[en] (e2) at (17.60,-6.48) {};
+\node[act,text width=4.06cm] (ax) at (17.20,-4.62) {Hiển thị lỗi, giữ\\nguyên bàn cờ};
 \node[act,text width=6.16cm] (b2) at (11.50,-7.21) {Ghi quân lên bàn cờ, tăng số nước đi};
 \node[dec,text width=1.96cm] (d2) at (11.50,-9.62) {Đủ 5 quân\\liên tiếp?};
-\node[act,text width=4.06cm] (b5) at (17.60,-9.62) {Đổi lượt cho đối thủ\\(đầy bàn thì hoà,\\hoàn cược)};
+\node[act,text width=4.06cm] (b5) at (17.20,-9.62) {Đổi lượt cho đối thủ\\(đầy bàn thì hoà,\\hoàn cược)};
 \node[act,text width=6.16cm] (b3) at (11.50,-12.21) {Kết thúc ván, cộng 98\% hũ cược cho\\người thắng, 2\% phí sàn};
 \node[act,text width=6.16cm] (b4) at (11.50,-14.62) {Phát sự kiện GameEnded, hiển thị kết quả,\\tô sáng 5 quân thắng};
-\node[mrg] (mf) at (13.90,-16.84) {};
-\node[en] (e) at (13.90,-18.50) {};
+\node[mrg] (mf) at (17.20,-16.84) {};
+\node[en] (e) at (17.20,-18.50) {};
 \draw[arr] (s) -- (a1);
 \draw[arr] (a1) -- (b1);
 \draw[arr] (b1) -- (d1);
 \draw[arr] (d1) -- node[lbl,pos=0.5,above] {[Không]} (ax);
-\draw[arr] (ax) -- (e2);
 \draw[arr] (d1) -- node[lbl,pos=0.45,right] {[Có]} (b2);
 \draw[arr] (b2) -- (d2);
 \draw[arr] (d2) -- node[lbl,pos=0.5,above] {[Không]} (b5);
 \draw[arr] (d2) -- node[lbl,pos=0.45,right] {[Có]} (b3);
 \draw[arr] (b3) -- (b4);
 \draw[arr] (b4) |- (mf);
-\draw[arr] (b5) |- (mf);
+\draw[arr] (b5) -- (mf);
+\draw[arr] (ax.east) -- ++(0.5,0) |- (mf.east);
 \draw[arr] (mf) -- (e);
 \end{tikzpicture}
 \end{document}

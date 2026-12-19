@@ -25,29 +25,28 @@
 \node[act,text width=6.16cm] (a1) at (3.80,-1.85) {Nhập mức cược, bấm “Tạo phòng”,\\xác nhận trên MetaMask};
 \node[act,text width=6.16cm] (b1) at (11.50,-1.85) {Kiểm tra số dư ví game của người tạo};
 \node[dec,text width=1.68cm] (d1) at (11.50,-4.44) {Đủ tiền\\cược?};
-\node[act,text width=4.06cm] (ax) at (17.60,-4.44) {Hiển thị lỗi số\\dư không đủ};
-\node[en] (e2) at (17.60,-6.29) {};
+\node[act,text width=4.06cm] (ax) at (17.20,-4.44) {Hiển thị lỗi số\\dư không đủ};
 \node[act,text width=6.16cm] (b2) at (11.50,-7.03) {Trừ tiền cược, tạo ván ở trạng thái\\Waiting, hiện trên sảnh chờ};
 \node[dec,text width=1.96cm] (d2) at (11.50,-9.62) {Có đối thủ\\vào phòng?};
 \node[act,text width=5.60cm] (a2) at (3.80,-12.21) {Bấm “Huỷ phòng”};
-\node[act,text width=4.06cm] (b3) at (17.60,-12.21) {Đối thủ xác nhận\\joinRoom(id): trừ\\cược của đối thủ};
+\node[act,text width=4.06cm] (b3) at (17.20,-12.21) {Đối thủ xác nhận\\joinRoom(id): trừ\\cược của đối thủ};
 \node[act,text width=6.16cm] (b5) at (11.50,-14.62) {Hoàn tiền cược cho người tạo,\\ván chuyển Cancelled};
-\node[act,text width=4.06cm] (b4) at (17.60,-14.98) {Chuyển Playing, mở\\bàn cờ, người tạo\\đi trước};
-\node[mrg] (mf) at (13.90,-17.39) {};
-\node[en] (e) at (13.90,-19.06) {};
+\node[act,text width=4.06cm] (b4) at (17.20,-14.98) {Chuyển Playing, mở\\bàn cờ, người tạo\\đi trước};
+\node[mrg] (mf) at (17.20,-17.39) {};
+\node[en] (e) at (17.20,-19.06) {};
 \draw[arr] (s) -- (a1);
 \draw[arr] (a1) -- (b1);
 \draw[arr] (b1) -- (d1);
 \draw[arr] (d1) -- node[lbl,pos=0.5,above] {[Không]} (ax);
-\draw[arr] (ax) -- (e2);
 \draw[arr] (d1) -- node[lbl,pos=0.45,right] {[Có]} (b2);
 \draw[arr] (b2) -- (d2);
 \draw[arr] (d2.east) -| node[lbl,pos=0,above right] {[Có]} (b3);
 \draw[arr] (d2.west) -| node[lbl,pos=0,above left] {[Chưa]} (a2);
 \draw[arr] (a2) |- (b5);
 \draw[arr] (b3) -- (b4);
-\draw[arr] (b4) |- (mf);
+\draw[arr] (b4) -- (mf);
 \draw[arr] (b5) |- (mf);
+\draw[arr] (ax.east) -- ++(0.5,0) |- (mf.east);
 \draw[arr] (mf) -- (e);
 \end{tikzpicture}
 \end{document}
