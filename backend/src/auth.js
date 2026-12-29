@@ -1,6 +1,6 @@
 // Đăng nhập chỉ bằng Google (OAuth redirect):
 //   /api/auth/google → Google (chọn tài khoản) → GOOGLE_CALLBACK_URL (/auth/google/callback)
-//   → về CLIENT_URL/#token=<session token>.
+//   → về CLIENT_URL/#login=ok, phiên nằm trong cookie HttpOnly nên JavaScript trên trang không đọc được.
 // Ví MetaMask không dùng để đăng nhập; chỉ được *liên kết* vào tài khoản bằng một chữ ký
 // để chứng minh sở hữu (không ai gắn được ví của người khác vào tài khoản mình).
 const crypto = require('crypto');
@@ -10,6 +10,10 @@ const { getAddress, isAddress, verifyMessage } = require('ethers');
 const { query } = require('./db');
 
 const { CLIENT_URL, GOOGLE_CALLBACK_URL } = require('./config');
+const { setCookie, clearCookie, readCookie } = require('./security');
+
+const SESSION_COOKIE = 'caro_session';
+const STATE_COOKIE = 'caro_oauth_state';
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const STATE_TTL_MS = 10 * 60 * 1000;
 const NONCE_TTL_MS = 5 * 60 * 1000;
@@ -24,8 +28,10 @@ const google = googleConfigured
     })
   : null;
 
-const pendingStates = new Map(); // state chống CSRF -> hạn dùng
 const pendingLinks = new Map(); // user_id -> { address, message, expiresAt }
+
+/** Database chỉ lưu bản băm: lộ bảng sessions cũng không dùng được để đăng nhập. */
+const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
 function publicUser(u) {
   if (!u) return null;
@@ -45,18 +51,19 @@ async function findUser(id) {
   return rows[0] || null;
 }
 
-/** Middleware: gắn req.user nếu header Authorization: Bearer <token> hợp lệ. */
+/** Middleware: gắn req.user nếu cookie phiên đăng nhập hợp lệ. */
 async function requireAuth(req, res, next) {
-  const token = (req.get('authorization') || '').replace(/^Bearer\s+/i, '');
-  const rows = token
+  const cookie = readCookie(req, SESSION_COOKIE);
+  const sessionId = cookie && hashToken(cookie);
+  const rows = sessionId
     ? await query(
         'SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires_at > ?',
-        [token, Date.now()],
+        [sessionId, Date.now()],
       )
     : [];
   if (!rows[0]) return res.status(401).json({ message: 'Chưa đăng nhập hoặc phiên đã hết hạn' });
   req.user = rows[0];
-  req.token = token;
+  req.sessionId = sessionId;
   next();
 }
 
@@ -68,7 +75,8 @@ function startGoogleLogin(req, res) {
     return res.redirect(`${CLIENT_URL}/#error=${encodeURIComponent('Backend chưa cấu hình GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET')}`);
   }
   const state = crypto.randomBytes(16).toString('hex');
-  pendingStates.set(state, Date.now() + STATE_TTL_MS);
+  // state gắn với chính trình duyệt này: link callback do người khác tạo sẽ bị từ chối
+  setCookie(res, STATE_COOKIE, state, STATE_TTL_MS);
   const url = google.generateAuthUrl({
     scope: ['openid', 'email', 'profile'],
     state,
@@ -81,11 +89,10 @@ function startGoogleLogin(req, res) {
 async function googleCallback(req, res) {
   const fail = (msg) => res.redirect(`${CLIENT_URL}/#error=${encodeURIComponent(msg)}`);
   const { code, state, error } = req.query;
+  const expectedState = readCookie(req, STATE_COOKIE);
+  clearCookie(res, STATE_COOKIE);
   if (error) return fail('Bạn đã huỷ đăng nhập Google');
-
-  const expiresAt = pendingStates.get(state);
-  pendingStates.delete(state);
-  if (!expiresAt || expiresAt < Date.now()) return fail('Yêu cầu đăng nhập không hợp lệ hoặc đã hết hạn, hãy thử lại');
+  if (!expectedState || state !== expectedState) return fail('Yêu cầu đăng nhập không hợp lệ hoặc đã hết hạn, hãy thử lại');
 
   try {
     const { tokens } = await google.getToken(code);
@@ -103,12 +110,13 @@ async function googleCallback(req, res) {
 
     const token = crypto.randomBytes(32).toString('hex');
     await query('INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)', [
-      token,
+      hashToken(token),
       user.id,
       Date.now() + SESSION_TTL_MS,
     ]);
     await query('DELETE FROM sessions WHERE expires_at < ?', [Date.now()]);
-    res.redirect(`${CLIENT_URL}/#token=${token}`);
+    setCookie(res, SESSION_COOKIE, token, SESSION_TTL_MS);
+    res.redirect(`${CLIENT_URL}/#login=ok`);
   } catch (err) {
     console.error('[auth] Đăng nhập Google thất bại:', err.message);
     fail('Đăng nhập Google thất bại');
@@ -126,7 +134,8 @@ router.get('/auth/config', (req, res) => {
 });
 
 router.post('/auth/logout', requireAuth, async (req, res) => {
-  await query('DELETE FROM sessions WHERE token = ?', [req.token]);
+  await query('DELETE FROM sessions WHERE token = ?', [req.sessionId]);
+  clearCookie(res, SESSION_COOKIE);
   res.json({ ok: true });
 });
 

@@ -27,7 +27,7 @@ import {
   toGame,
   txUrl,
 } from './lib/caro'
-import { api, goToGoogleLogin, linkWallet, loadToken, saveToken, takeAuthResultFromUrl } from './lib/api'
+import { api, goToGoogleLogin, linkWallet, rememberSignedIn, takeAuthResultFromUrl, wasSignedIn } from './lib/api'
 import { fetchMoves, getSessionWallet, isFiveInRow, postMove, replay, signMove } from './lib/channel'
 import { createQuickWallet, loadQuick, saveQuickEnabled, sweepQuick } from './lib/quick'
 import { useTheme } from './lib/theme'
@@ -72,13 +72,12 @@ function buildView(game, chainCells, relay) {
 
 const submitArgs = (gameId, moves) => [gameId, moves.map((m) => m.x), moves.map((m) => m.y), moves.map((m) => m.sig)]
 
-// Đọc kết quả Google redirect (#token / #error) một lần khi tải trang
+// Đọc kết quả Google redirect (#login / #error) một lần khi tải trang
 const AUTH_FROM_URL = takeAuthResultFromUrl()
-if (AUTH_FROM_URL.token) saveToken(AUTH_FROM_URL.token)
 
 function App() {
   const theme = useTheme()
-  const [token, setToken] = useState(() => loadToken())
+  const [checking, setChecking] = useState(!AUTH_FROM_URL.error) // đang hỏi backend xem đã đăng nhập chưa
   const [user, setUser] = useState(null) // tài khoản Google: { email, name, avatarUrl, nickname, displayName, walletAddress }
   const [authError, setAuthError] = useState(AUTH_FROM_URL.error)
   const [metaWallet, setMetaWallet] = useState(null) // { signer, address, contract } của MetaMask
@@ -100,26 +99,26 @@ function App() {
   // Ví đang dùng để chơi: ví phụ khi bật Chơi nhanh, không thì MetaMask
   const wallet = quick.enabled ? quick.wallet : metaWallet
 
-  // Lấy thông tin tài khoản từ token đã lưu
+  // Lấy thông tin tài khoản từ phiên đăng nhập trong cookie
   useEffect(() => {
-    if (!token) return
-    api('/me', { token })
+    if (AUTH_FROM_URL.error) return
+    api('/me')
       .then(({ user }) => {
         setUser(user)
         setQuick(loadQuick(user.email))
-        if (AUTH_FROM_URL.token && !user.nickname) setModal('nickname')
+        rememberSignedIn(true)
+        if (AUTH_FROM_URL.justLoggedIn && !user.nickname) setModal('nickname')
       })
       .catch((err) => {
         if (err.status === 401) {
-          saveToken(null)
-          setToken(null)
-          setAuthError('Phiên đăng nhập đã hết hạn, hãy đăng nhập lại')
+          if (wasSignedIn()) setAuthError('Phiên đăng nhập đã hết hạn, hãy đăng nhập lại')
+          rememberSignedIn(false)
         } else {
           setAuthError(`Không kết nối được backend: ${err.message}`)
-          setToken(null)
         }
       })
-  }, [token])
+      .finally(() => setChecking(false))
+  }, [])
 
   const refresh = useCallback(async () => {
     try {
@@ -218,9 +217,8 @@ function App() {
   }, [connect])
 
   async function logout() {
-    await api('/auth/logout', { method: 'POST', token }).catch(() => {})
-    saveToken(null)
-    setToken(null)
+    await api('/auth/logout', { method: 'POST' }).catch(() => {})
+    rememberSignedIn(false)
     setUser(null)
     setActiveId(null)
     setModal(null)
@@ -236,7 +234,7 @@ function App() {
   async function linkCurrentWallet() {
     setBusy(true)
     try {
-      const { user } = await linkWallet(wallet.signer, token)
+      const { user } = await linkWallet(wallet.signer)
       setUser(user)
       if (user.nickname) setNames((n) => ({ ...n, [user.walletAddress.toLowerCase()]: user.nickname }))
       setNotice({ type: 'ok', text: `Đã liên kết ví ${shortAddress(user.walletAddress)} với tài khoản` })
@@ -248,7 +246,7 @@ function App() {
   }
 
   async function saveNickname(nickname) {
-    const { user } = await api('/me/nickname', { method: 'PUT', token, body: { nickname } })
+    const { user } = await api('/me/nickname', { method: 'PUT', body: { nickname } })
     setUser(user)
     if (user.walletAddress) setNames((n) => ({ ...n, [user.walletAddress.toLowerCase()]: user.displayName }))
     setModal(null)
@@ -392,10 +390,10 @@ function App() {
   }
 
   // Chưa đăng nhập: chỉ hiện trang đăng nhập Google
-  if (!token || !user) {
+  if (!user) {
     return (
       <div className="bt-root">
-        {token && !authError ? <div className="bt-pending">Đang tải tài khoản…</div> : <LoginPage error={authError} />}
+        {checking ? <div className="bt-pending">Đang tải tài khoản…</div> : <LoginPage error={authError} />}
       </div>
     )
   }

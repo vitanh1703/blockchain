@@ -46,9 +46,9 @@
 ### Backend
 - **Runtime**: Node.js (Express 5)
 - **Database**: MySQL 8.4 (Docker), thư viện `mysql2` (raw SQL)
-- **Authentication**: Google OAuth 2.0 (`google-auth-library`) + session token
+- **Authentication**: Google OAuth 2.0 (`google-auth-library`) + phiên trong cookie HttpOnly
 - **Blockchain**: Ethers.js — xác minh chữ ký liên kết ví, đồng bộ sự kiện `GameEnded` vào MySQL
-- **Security**: cors, kiểm tra `state` chống CSRF, xác minh chữ ký ví
+- **Security**: `helmet` (security headers), `express-rate-limit`, cors, `state` chống CSRF gắn với trình duyệt, xác minh chữ ký ví
 
 ### Blockchain
 - **Smart Contract**: Solidity 0.8.24
@@ -99,7 +99,7 @@ blockchain/
 │   │   │   └── RulesModal.jsx
 │   │   ├── lib/
 │   │   │   ├── caro.js             # Kết nối contract, MetaMask, tiện ích
-│   │   │   ├── api.js              # Gọi backend, token, liên kết ví
+│   │   │   ├── api.js              # Gọi backend, đăng nhập, liên kết ví
 │   │   │   └── theme.js            # Sáng/tối, màu theo mùa
 │   │   ├── contracts/CaroBetting.json  # Địa chỉ + ABI (sinh bởi deploy.js)
 │   │   ├── App.jsx
@@ -146,7 +146,7 @@ MySQL chạy ở cổng **3307** (tránh đụng MySQL cài sẵn ở 3306), dat
 #### Database Schema (các bảng chính)
 
 - `users` — Tài khoản Google (google_id, email, tên, ảnh), nickname, ví MetaMask đã liên kết
-- `sessions` — Phiên đăng nhập (token, hạn dùng)
+- `sessions` — Phiên đăng nhập (mã phiên đã băm, hạn dùng)
 - `matches` — Kết quả trận đồng bộ từ sự kiện `GameEnded` trên blockchain
 - `offchain_moves` — Nước đi off-chain kèm chữ ký, chuyển tiếp giữa hai người chơi (backend chỉ chuyển tiếp, contract kiểm tra lại chữ ký)
 - `meta` — Trạng thái đồng bộ (block cuối đã đọc)
@@ -434,7 +434,10 @@ Cách hoạt động:
 | Tiền bị kẹt khi đối thủ bỏ đi | Hết giờ thì đối thủ nhận thắng; phòng chưa có người vào thì chủ phòng huỷ và được hoàn tiền |
 | Gắn ví của người khác vào tài khoản | Liên kết ví bắt buộc **ký message** bằng ví đó; backend xác minh chữ ký, mỗi ví chỉ thuộc một tài khoản |
 | Giả mạo bảng xếp hạng | Backend chỉ đọc kết quả từ sự kiện `GameEnded` do contract phát ra, client không gửi kết quả |
-| CSRF khi đăng nhập Google | Tham số `state` ngẫu nhiên, dùng một lần, hết hạn sau 10 phút |
+| CSRF khi đăng nhập Google | Tham số `state` ngẫu nhiên, gắn với trình duyệt bằng cookie, dùng một lần, hết hạn sau 10 phút |
+| Lộ phiên đăng nhập | Cookie `HttpOnly`, `Secure`, `SameSite=Lax`; database chỉ lưu bản băm SHA-256 của mã phiên |
+| Gọi API dồn dập, bot | Giới hạn lượt gọi theo IP, chặt hơn ở đăng nhập và gửi nước đi |
+| Chèn mã độc, nhúng trang vào khung | Content-Security-Policy, `X-Frame-Options: DENY` và các header của `helmet` |
 | Lộ secret | `backend/.env` không đưa lên git (`.gitignore`) |
 
 ### Đoạn code an toàn tiêu biểu

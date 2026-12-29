@@ -152,4 +152,13 @@ function getDeployment() {
   return caro ? { contract: caro, address: caro.target, chainId } : null;
 }
 
-module.exports = { startIndexer, indexerStatus, getDeployment };
+/** RPC mà giao diện gọi trực tiếp từ trình duyệt (không phải RPC riêng của backend). */
+function clientRpcUrl() {
+  try {
+    return JSON.parse(fs.readFileSync(DEPLOYMENT_FILE, 'utf8')).rpcUrl || null;
+  } catch {
+    return null; // chưa deploy contract
+  }
+}
+
+module.exports = { startIndexer, indexerStatus, getDeployment, clientRpcUrl };

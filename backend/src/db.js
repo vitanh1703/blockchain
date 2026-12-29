@@ -26,7 +26,7 @@ const SCHEMA = [
     last_login_at  DATETIME      NULL
   )`,
   `CREATE TABLE IF NOT EXISTS sessions (
-    token      CHAR(64)     NOT NULL PRIMARY KEY,
+    token      CHAR(64)     NOT NULL PRIMARY KEY,         -- SHA-256 của mã phiên trong cookie
     user_id    INT UNSIGNED NOT NULL,
     expires_at BIGINT       NOT NULL,                     -- unix ms
     INDEX idx_sessions_user (user_id),

@@ -8,17 +8,23 @@ const { initDb, DB_NAME, dbConfig } = require('./db');
 const auth = require('./auth');
 const leaderboard = require('./leaderboard');
 const moves = require('./moves');
-const { startIndexer } = require('./indexer');
+const { startIndexer, clientRpcUrl } = require('./indexer');
+const { securityHeaders, apiLimiter, loginLimiter, moveLimiter } = require('./security');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+app.use(securityHeaders([clientRpcUrl(), process.env.VITE_RPC_URL]));
 app.use(cors({ origin: CLIENT_URL }));
-app.use(express.json());
+app.use(express.json({ limit: '10kb' }));
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'Backend đang chạy', time: new Date().toISOString() });
 });
+
+app.use('/api', apiLimiter());
+app.use(['/api/auth/google', '/auth/google/callback'], loginLimiter());
+app.use('/api/games', moveLimiter());
 
 // Callback Google giữ đúng đường dẫn đã đăng ký trong GOOGLE_CALLBACK_URL (không có /api)
 app.get('/auth/google/callback', auth.googleCallback);
