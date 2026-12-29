@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { formatEther, isAddress, parseEther } from 'ethers'
 import { sameAddress, shortAddress } from '../lib/caro'
 
+const COPIED_MS = 1500
 const QUICK_AMOUNTS = ['0.05', '0.1', '0.5', '1']
 
 function fmt(wei, digits = 4) {
@@ -15,6 +16,33 @@ function resolveRecipient(input, names) {
   if (isAddress(v)) return { address: v, label: names[v.toLowerCase()] || shortAddress(v) }
   const hit = Object.entries(names).find(([, nick]) => nick.toLowerCase() === v.toLowerCase())
   return hit ? { address: hit[0], label: hit[1] } : { error: 'Không tìm thấy nickname hoặc địa chỉ không hợp lệ' }
+}
+
+/** Địa chỉ ví rút gọn; bấm vào để copy địa chỉ đầy đủ. */
+function CopyAddress({ address }) {
+  const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    if (!copied) return
+    const id = setTimeout(() => setCopied(false), COPIED_MS)
+    return () => clearTimeout(id)
+  }, [copied])
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(address)
+      setCopied(true)
+    } catch {
+      // Trình duyệt chặn clipboard: hiện địa chỉ đầy đủ để copy bằng tay
+      window.prompt('Copy địa chỉ ví:', address)
+    }
+  }
+
+  return (
+    <button type="button" className="bt-copy" onClick={copy} title={`Copy ${address}`}>
+      <code>{shortAddress(address)}</code> <span aria-live="polite">{copied ? '✅ Đã copy' : '📋 Copy'}</span>
+    </button>
+  )
 }
 
 export default function AccountBar({
@@ -179,7 +207,7 @@ export default function AccountBar({
               <span className="bt-menu-wallet">
                 {user.walletAddress ? (
                   <>
-                    🔗 Ví liên kết: <code title={user.walletAddress}>{shortAddress(user.walletAddress)}</code>
+                    🔗 Ví liên kết: <CopyAddress address={user.walletAddress} />
                   </>
                 ) : (
                   'Chưa liên kết ví MetaMask'
