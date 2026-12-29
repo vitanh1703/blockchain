@@ -13,6 +13,8 @@
 - **Cờ Caro đặt cược**: tạo/vào/huỷ phòng, đánh cờ off-chain bằng state channel (cả ván chỉ 3 giao dịch), đưa ván lên chain khi đối thủ treo máy, hết giờ, đầu hàng, trả thưởng tự động (phí sàn 2%)
 - **Đăng nhập bằng Google** (OAuth 2.0), chuyển qua lại giữa các tài khoản
 - **Liên kết ví MetaMask** với tài khoản bằng chữ ký số (chứng minh sở hữu ví)
+- **Chơi với máy** 5 bậc (Tập chơi, Dễ, Vừa, Khó, Cao thủ): chạy trong trình duyệt, không cược, không cần ví, không tính vào bảng xếp hạng
+- **Chơi nhanh** (tuỳ chọn): ví phụ trong trình duyệt tự ký giao dịch, chỉ xác nhận MetaMask khi nạp. Khoá nằm trong trình duyệt nên chỉ nạp ít và rút về khi chơi xong
 - **Bảng xếp hạng** đồng bộ từ sự kiện của smart contract (không thể làm giả); **Top 5 cao thủ** hiện ngay ở sảnh chờ
 - Nickname, giao diện sáng/tối, màu nền theo mùa, hỗ trợ điện thoại
 

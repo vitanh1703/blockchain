@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { formatEther } from 'ethers'
 import AccountBar from './components/AccountBar'
+import BotGame from './components/BotGame'
 import Lobby from './components/Lobby'
 import GameBoard from './components/GameBoard'
 import InstallMetaMask from './components/InstallMetaMask'
 import Leaderboard from './components/Leaderboard'
 import LoginPage from './components/LoginPage'
 import NicknameDialog from './components/NicknameDialog'
+import QuickPlay from './components/QuickPlay'
 import RulesModal from './components/RulesModal'
 import TxHistory from './components/TxHistory'
 import {
@@ -27,6 +29,7 @@ import {
 } from './lib/caro'
 import { api, goToGoogleLogin, linkWallet, loadToken, saveToken, takeAuthResultFromUrl } from './lib/api'
 import { fetchMoves, getSessionWallet, isFiveInRow, postMove, replay, signMove } from './lib/channel'
+import { createQuickWallet, loadQuick, saveQuickEnabled, sweepQuick } from './lib/quick'
 import { useTheme } from './lib/theme'
 import './App.css'
 
@@ -78,7 +81,9 @@ function App() {
   const [token, setToken] = useState(() => loadToken())
   const [user, setUser] = useState(null) // tài khoản Google: { email, name, avatarUrl, nickname, displayName, walletAddress }
   const [authError, setAuthError] = useState(AUTH_FROM_URL.error)
-  const [wallet, setWallet] = useState(null) // { signer, address, contract }
+  const [metaWallet, setMetaWallet] = useState(null) // { signer, address, contract } của MetaMask
+  const [quick, setQuick] = useState({ wallet: null, enabled: false }) // ví phụ của chế độ Chơi nhanh
+  const [botOpen, setBotOpen] = useState(false)
   const [names, setNames] = useState({}) // địa chỉ ví (chữ thường) -> tên hiển thị
   const [ethBalance, setEthBalance] = useState(null)
   const [walletBalance, setWalletBalance] = useState(null)
@@ -87,11 +92,13 @@ function App() {
   const [activeGame, setActiveGame] = useState(null)
   const [view, setView] = useState(null) // bàn cờ đang mở: ghép chain + nước off-chain
   const [lastMove, setLastMove] = useState(null)
-  const [modal, setModal] = useState(null) // 'leaderboard' | 'rules' | 'nickname' | 'history' | 'install' | null
+  const [modal, setModal] = useState(null) // 'leaderboard' | 'rules' | 'nickname' | 'history' | 'install' | 'quick' | null
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState(null)
   const boardRef = useRef({ id: null, cells: null })
   const readFailsRef = useRef(0)
+  // Ví đang dùng để chơi: ví phụ khi bật Chơi nhanh, không thì MetaMask
+  const wallet = quick.enabled ? quick.wallet : metaWallet
 
   // Lấy thông tin tài khoản từ token đã lưu
   useEffect(() => {
@@ -99,6 +106,7 @@ function App() {
     api('/me', { token })
       .then(({ user }) => {
         setUser(user)
+        setQuick(loadQuick(user.email))
         if (AUTH_FROM_URL.token && !user.nickname) setModal('nickname')
       })
       .catch((err) => {
@@ -186,17 +194,20 @@ function App() {
 
   const connect = useCallback(async () => {
     try {
-      setWallet(await connectWallet())
+      const connected = await connectWallet()
+      setMetaWallet(connected)
+      return connected
     } catch (err) {
       if (err.code === 'METAMASK_MISSING') setModal('install')
       else setNotice({ type: 'error', text: errorMessage(err) })
+      return null
     }
   }, [])
 
   // Đổi tài khoản trong MetaMask -> app tự theo ví mới
   useEffect(() => {
     if (!window.ethereum) return
-    const onAccounts = (accounts) => (accounts.length ? connect() : setWallet(null))
+    const onAccounts = (accounts) => (accounts.length ? connect() : setMetaWallet(null))
     const onChain = () => window.location.reload()
     window.ethereum.on('accountsChanged', onAccounts)
     window.ethereum.on('chainChanged', onChain)
@@ -213,6 +224,8 @@ function App() {
     setUser(null)
     setActiveId(null)
     setModal(null)
+    setBotOpen(false)
+    setQuick({ wallet: null, enabled: false })
   }
 
   async function switchGoogleAccount() {
@@ -240,6 +253,80 @@ function App() {
     if (user.walletAddress) setNames((n) => ({ ...n, [user.walletAddress.toLowerCase()]: user.displayName }))
     setModal(null)
     setNotice({ type: 'ok', text: `Xin chào, ${user.nickname}!` })
+  }
+
+  /** Ván đang chờ hoặc đang đánh của một ví: đổi sang ví khác lúc này sẽ không đánh tiếp được. */
+  const openGameOf = (address) =>
+    games.find(
+      (g) =>
+        (g.status === STATUS.Waiting || g.status === STATUS.Playing) &&
+        (sameAddress(g.playerX, address) || sameAddress(g.playerO, address)),
+    )
+
+  /** Đổi giữa ví phụ và MetaMask. Trả về ví phụ, hoặc null nếu không đổi được. */
+  function switchQuick(enabled) {
+    const open = quick.enabled !== enabled && wallet && openGameOf(wallet.address)
+    if (open) {
+      setNotice({ type: 'error', text: `Ví đang dùng còn phòng #${open.id} chưa xong, hãy đánh xong hoặc huỷ phòng trước` })
+      return null
+    }
+    try {
+      const next = quick.wallet || createQuickWallet(user.email)
+      saveQuickEnabled(user.email, enabled)
+      if (quick.enabled !== enabled) {
+        // Không dùng số dư của ví cũ để tính tiền nạp kèm cho ví mới
+        setEthBalance(null)
+        setWalletBalance(null)
+      }
+      setQuick({ wallet: next, enabled })
+      return next
+    } catch (err) {
+      setNotice({ type: 'error', text: errorMessage(err) })
+      return null
+    }
+  }
+
+  async function fundQuick(value) {
+    setBusy(true)
+    setNotice(null)
+    try {
+      const from = metaWallet || (await connect())
+      if (!from) return
+      const tx = await from.signer.sendTransaction({ to: quick.wallet.address, value })
+      await tx.wait()
+      setNotice({ type: 'ok', text: `Đã nạp ${formatEther(value)} ETH vào ví chơi nhanh`, url: txUrl(tx.hash) })
+      await refresh()
+    } catch (err) {
+      setNotice({ type: 'error', text: errorMessage(err) })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function sweepQuickToMetaMask() {
+    const open = openGameOf(quick.wallet.address)
+    if (open) {
+      setNotice({ type: 'error', text: `Ví chơi nhanh còn phòng #${open.id} chưa xong, hãy đánh xong hoặc huỷ phòng trước khi rút hết` })
+      return
+    }
+    setBusy(true)
+    setNotice(null)
+    try {
+      const to = metaWallet || (await connect())
+      if (!to) return
+      if (!window.confirm(`Rút toàn bộ tiền trong ví chơi nhanh về ví MetaMask ${shortAddress(to.address)}?`)) return
+      const { tx, value } = await sweepQuick(quick.wallet, to.address)
+      setNotice({
+        type: 'ok',
+        text: `Đã rút ${Number(formatEther(value)).toFixed(5)} ETH về ${shortAddress(to.address)}`,
+        url: txUrl(tx.hash),
+      })
+      await refresh()
+    } catch (err) {
+      setNotice({ type: 'error', text: errorMessage(err) })
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function send(successText, makeTx) {
@@ -313,8 +400,11 @@ function App() {
     )
   }
 
-  // Phần còn thiếu so với tiền cược sẽ gửi kèm giao dịch để nạp luôn
-  const topUpFor = (bet) => (walletBalance != null && walletBalance < bet ? bet - walletBalance : 0n)
+  // Phần còn thiếu so với tiền cược sẽ gửi kèm giao dịch để nạp luôn. Đọc lại số dư vì có thể vừa đổi ví.
+  const topUpFor = async (bet) => {
+    const balance = await readContract.balances(wallet.address)
+    return balance < bet ? bet - balance : 0n
+  }
   // Khoá phiên đăng ký vào contract khi tạo/vào phòng để ký nước đi không cần popup
   const sessionKey = () => getSessionWallet(wallet.address).address
   const walletMismatch = wallet && !sameAddress(user.walletAddress, wallet.address)
@@ -326,6 +416,7 @@ function App() {
       <AccountBar
         user={user}
         wallet={wallet}
+        quick={quick.enabled}
         names={names}
         ethBalance={ethBalance}
         walletBalance={walletBalance}
@@ -336,6 +427,7 @@ function App() {
         onSwitchAccount={switchGoogleAccount}
         onEditNickname={() => setModal('nickname')}
         onOpenHistory={() => setModal('history')}
+        onOpenQuick={() => setModal('quick')}
         onDeposit={(v) => send('Nạp tiền thành công', (c) => c.deposit({ value: v }))}
         onWithdraw={(v) => send('Rút tiền thành công', (c) => c.withdraw(v))}
         onTransfer={(to, v, label) => send(`Đã chuyển ${formatEther(v)} ETH cho ${label}`, (c) => c.transfer(to, v))}
@@ -360,7 +452,7 @@ function App() {
         </button>
       </div>
 
-      {IS_PUBLIC_NETWORK && !activeId && (
+      {IS_PUBLIC_NETWORK && !activeId && !botOpen && (
         <div className="bt-banner">
           <span>
             🧪 Đang chạy trên mạng thử nghiệm <b>{NETWORK_LABEL}</b>: ETH ở đây không có giá trị thật. Mỗi giao dịch mất
@@ -375,10 +467,12 @@ function App() {
         </div>
       )}
 
-      {walletMismatch && (
+      {walletMismatch && !botOpen && (
         <div className="bt-banner">
           <span>
-            {user.walletAddress
+            {quick.enabled
+              ? `⚡ Ví chơi nhanh (${shortAddress(wallet.address)}) chưa mang tên của bạn trên sảnh và bảng xếp hạng.${user.walletAddress ? ` Liên kết sẽ thay cho ví ${shortAddress(user.walletAddress)}.` : ''}`
+              : user.walletAddress
               ? `Ví đang chọn (${shortAddress(wallet.address)}) khác ví đã liên kết (${shortAddress(user.walletAddress)}). Đổi tài khoản trong MetaMask, hoặc liên kết ví này thay thế.`
               : 'Ví MetaMask này chưa liên kết với tài khoản. Liên kết để tên của bạn hiện trên sảnh và bảng xếp hạng.'}
           </span>
@@ -388,7 +482,9 @@ function App() {
         </div>
       )}
 
-      {activeId ? (
+      {botOpen ? (
+        <BotGame onBack={() => setBotOpen(false)} />
+      ) : activeId ? (
         <GameBoard
           game={activeGame?.id === activeId ? activeGame : null}
           view={view}
@@ -414,9 +510,12 @@ function App() {
           me={wallet?.address}
           nameOf={nameOf}
           busy={busy}
-          onCreate={(bet) => send('Tạo phòng thành công, đang chờ đối thủ…', (c) => c.createRoom(bet, sessionKey(), { value: topUpFor(bet) }))}
+          quick={quick.enabled}
+          onOpenBot={() => setBotOpen(true)}
+          onOpenQuick={() => setModal('quick')}
+          onCreate={(bet) => send('Tạo phòng thành công, đang chờ đối thủ…', async (c) => c.createRoom(bet, sessionKey(), { value: await topUpFor(bet) }))}
           onJoin={async (g) => {
-            if (await send(`Đã vào phòng #${g.id}`, (c) => c.joinRoom(g.id, sessionKey(), { value: topUpFor(g.betAmount) }))) {
+            if (await send(`Đã vào phòng #${g.id}`, async (c) => c.joinRoom(g.id, sessionKey(), { value: await topUpFor(g.betAmount) }))) {
               openGame(g.id)
             }
           }}
@@ -444,6 +543,18 @@ function App() {
 
       {modal === 'leaderboard' && <Leaderboard me={myAddress} onClose={() => setModal(null)} />}
       {modal === 'rules' && <RulesModal onClose={() => setModal(null)} />}
+      {modal === 'quick' && (
+        <QuickPlay
+          wallet={quick.wallet}
+          enabled={quick.enabled}
+          busy={busy}
+          onEnable={() => switchQuick(true)}
+          onDisable={() => switchQuick(false)}
+          onFund={fundQuick}
+          onSweep={sweepQuickToMetaMask}
+          onClose={() => setModal(null)}
+        />
+      )}
       {modal === 'install' && <InstallMetaMask onClose={() => setModal(null)} />}
       {modal === 'history' && <TxHistory me={wallet?.address} nameOf={nameOf} onClose={() => setModal(null)} />}
       {modal === 'nickname' && (

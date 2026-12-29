@@ -147,14 +147,14 @@ function someLayer(err, test, depth = 0) {
   return [err.info?.error, err.error, err.data, err.cause].some((child) => someLayer(child, test, depth + 1))
 }
 
-const isOutOfFunds = (e) => e.code === 'INSUFFICIENT_FUNDS' || /OutOfFunds|insufficient funds/i.test(e.message || '')
+const isOutOfFunds = (e) => e.code === 'INSUFFICIENT_FUNDS' || /OutOfFunds|insufficient funds|enough funds/i.test(e.message || '')
 const isAlreadyPending = (e) => /already pending/i.test(e.message || '')
 
 export function errorMessage(err) {
   if (err?.code === 'ACTION_REJECTED' || err?.code === 4001) return 'Bạn đã huỷ giao dịch'
   if (someLayer(err, isAlreadyPending)) return 'MetaMask đang chờ bạn xác nhận, hãy mở MetaMask'
   if (someLayer(err, isOutOfFunds)) {
-    return `Ví MetaMask không đủ ETH cho giao dịch này${IS_PUBLIC_NETWORK ? ', hãy xin thêm từ faucet' : ''}`
+    return `Ví không đủ ETH để trả tiền và phí mạng cho giao dịch này${IS_PUBLIC_NETWORK ? ', hãy xin thêm từ faucet' : ''}`
   }
   return findRevertReason(err) || err?.shortMessage || err?.message || String(err)
 }

@@ -61,7 +61,7 @@ function RoomItem({ g, me, nameOf, busy, onJoin, onCancel, onOpen }) {
   )
 }
 
-export default function Lobby({ games, me, nameOf, busy, onCreate, onJoin, onCancel, onOpen, onShowLeaderboard, rankingAddress }) {
+export default function Lobby({ games, me, nameOf, busy, quick, onCreate, onJoin, onCancel, onOpen, onOpenBot, onOpenQuick, onShowLeaderboard, rankingAddress }) {
   const [bet, setBet] = useState(DEFAULT_BET)
   const betWei = parseBet(bet)
 
@@ -115,9 +115,20 @@ export default function Lobby({ games, me, nameOf, busy, onCreate, onJoin, onCan
             TẠO PHÒNG
           </button>
           <p className="bt-muted">
-            {me ? 'Ví game thiếu tiền thì phần còn thiếu được nạp từ MetaMask trong cùng giao dịch.' : 'Kết nối ví MetaMask ở góc trên để chơi.'}
+            {me ? `Ví game thiếu tiền thì phần còn thiếu được nạp từ ${quick ? 'ví chơi nhanh' : 'MetaMask'} trong cùng giao dịch.` : 'Kết nối ví MetaMask ở góc trên để chơi.'}
           </p>
         </form>
+
+        <div className="bt-modes">
+          <button type="button" className="bt-mode" onClick={onOpenBot}>
+            <b>🤖 Chơi với máy</b>
+            <small>5 bậc, không cược, không cần ví</small>
+          </button>
+          <button type="button" className={`bt-mode ${quick ? 'is-on' : ''}`} onClick={onOpenQuick}>
+            <b>⚡ Chơi nhanh: {quick ? 'bật' : 'tắt'}</b>
+            <small>Cược không cần xác nhận MetaMask</small>
+          </button>
+        </div>
 
         <TopPlayers me={rankingAddress} onShowAll={onShowLeaderboard} />
 

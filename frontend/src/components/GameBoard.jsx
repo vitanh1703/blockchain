@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { formatEther } from 'ethers'
 import confetti from 'canvas-confetti'
 import { MOVE_TIMEOUT, SIZE, STATUS, ZERO_ADDRESS, findWinningLine, sameAddress } from '../lib/caro'
+import Board from './Board'
 
 const COLORS = { 1: 'var(--bt-x)', 2: 'var(--bt-o)' }
 
@@ -176,24 +177,13 @@ export default function GameBoard({
         />
       </div>
 
-      <div className="bt-board" style={{ '--size': SIZE }}>
-        {board.map((cell, idx) => {
-          const playable = myTurn && !(disputed && timedOut) && !canCatchUp && cell === 0 && !busy
-          return (
-            <button
-              key={idx}
-              className={`bt-cell m${cell} ${playable ? 'can-play' : ''} ${winLine.has(idx) ? 'is-win' : ''} ${
-                idx === lastMove && !winLine.size ? 'is-last' : ''
-              }`}
-              disabled={!playable}
-              onClick={() => onMove(idx % SIZE, Math.floor(idx / SIZE))}
-              aria-label={`Ô ${idx % SIZE}, ${Math.floor(idx / SIZE)}`}
-            >
-              {cell === 1 ? 'X' : cell === 2 ? 'O' : ''}
-            </button>
-          )
-        })}
-      </div>
+      <Board
+        cells={board}
+        canPlay={myTurn && !(disputed && timedOut) && !canCatchUp && !busy}
+        winLine={winLine}
+        lastMove={lastMove}
+        onMove={onMove}
+      />
 
       <div className="bt-game-bottom">
         {status}

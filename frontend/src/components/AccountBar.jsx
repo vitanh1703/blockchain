@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { formatEther, isAddress, parseEther } from 'ethers'
 import { IS_PUBLIC_NETWORK, sameAddress, shortAddress } from '../lib/caro'
+import CopyAddress from './CopyAddress'
 
-const COPIED_MS = 1500
 const QUICK_AMOUNTS = IS_PUBLIC_NETWORK ? ['0.005', '0.01', '0.02', '0.05'] : ['0.05', '0.1', '0.5', '1']
 // Phí mạng luôn trừ từ MetaMask, nên nạp cạn ví thì không rút hay nhận thưởng được nữa
 const GAS_RESERVE = parseEther('0.01')
@@ -20,36 +20,10 @@ function resolveRecipient(input, names) {
   return hit ? { address: hit[0], label: hit[1] } : { error: 'Không tìm thấy nickname hoặc địa chỉ không hợp lệ' }
 }
 
-/** Địa chỉ ví rút gọn; bấm vào để copy địa chỉ đầy đủ. */
-function CopyAddress({ address }) {
-  const [copied, setCopied] = useState(false)
-
-  useEffect(() => {
-    if (!copied) return
-    const id = setTimeout(() => setCopied(false), COPIED_MS)
-    return () => clearTimeout(id)
-  }, [copied])
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(address)
-      setCopied(true)
-    } catch {
-      // Trình duyệt chặn clipboard: hiện địa chỉ đầy đủ để copy bằng tay
-      window.prompt('Copy địa chỉ ví:', address)
-    }
-  }
-
-  return (
-    <button type="button" className="bt-copy" onClick={copy} title={`Copy ${address}`}>
-      <code>{shortAddress(address)}</code> <span aria-live="polite">{copied ? '✅ Đã copy' : '📋 Copy'}</span>
-    </button>
-  )
-}
-
 export default function AccountBar({
   user,
   wallet,
+  quick,
   names,
   ethBalance,
   walletBalance,
@@ -60,6 +34,7 @@ export default function AccountBar({
   onSwitchAccount,
   onEditNickname,
   onOpenHistory,
+  onOpenQuick,
   onDeposit,
   onWithdraw,
   onTransfer,
@@ -75,6 +50,9 @@ export default function AccountBar({
     close()
     fn()
   }
+
+  // Ví trả phí mạng: MetaMask, hoặc ví phụ khi bật Chơi nhanh
+  const payer = quick ? 'Ví chơi nhanh' : 'MetaMask'
 
   let value = null
   try {
@@ -96,7 +74,7 @@ export default function AccountBar({
       <div className="bt-topright">
         {wallet ? (
           <button className="bt-coin" onClick={() => toggle('wallet')} title={`Ví game của ${wallet.address}`}>
-            🪙 <b>{fmt(walletBalance)}</b> ETH
+            {quick ? '⚡' : '🪙'} <b>{fmt(walletBalance)}</b> ETH
           </button>
         ) : (
           <button className="bt-coin" onClick={onConnect} disabled={busy} title="Kết nối MetaMask để nạp tiền và đặt cược">
@@ -123,7 +101,7 @@ export default function AccountBar({
                 Số dư ví game <b>{fmt(walletBalance, 6)} ETH</b>
               </div>
               <div className="bt-balance-row">
-                MetaMask <b>{fmt(ethBalance)} ETH</b>
+                {payer} <b>{fmt(ethBalance)} ETH</b>
               </div>
 
               <div className="bt-tabs">
@@ -182,15 +160,15 @@ export default function AccountBar({
                       Rút
                     </button>
                   </div>
-                  {overEth && <p className="bt-field-error">Không nạp được: MetaMask chỉ còn {fmt(ethBalance)} ETH.</p>}
+                  {overEth && <p className="bt-field-error">Không nạp được: {payer} chỉ còn {fmt(ethBalance)} ETH.</p>}
                   {overWallet && <p className="bt-field-error">Không rút được: ví game chỉ còn {fmt(walletBalance, 6)} ETH.</p>}
                   {lowGasAfterDeposit && (
                     <p className="bt-field-error">
-                      ⚠️ Nếu nạp, MetaMask chỉ còn {fmt(ethBalance - value)} ETH. Nên giữ ít nhất 0.01 ETH để trả phí khi rút
+                      ⚠️ Nếu nạp, {payer} chỉ còn {fmt(ethBalance - value)} ETH. Nên giữ ít nhất 0.01 ETH để trả phí khi rút
                       tiền và nhận thưởng.
                     </p>
                   )}
-                  <p className="bt-muted">Nạp: chuyển ETH từ MetaMask vào ví game. Rút: chuyển về MetaMask.</p>
+                  <p className="bt-muted">Nạp: chuyển ETH từ {payer} vào ví game. Rút: chuyển về {payer}.</p>
                 </>
               ) : (
                 <>
@@ -206,6 +184,11 @@ export default function AccountBar({
                 </>
               )}
 
+              {quick && (
+                <button className="bt-link-btn" onClick={run(onOpenQuick)}>
+                  ⚡ Rút hết về MetaMask / tắt Chơi nhanh
+                </button>
+              )}
               <button className="bt-link-btn" onClick={run(onOpenHistory)}>
                 📜 Xem lịch sử giao dịch
               </button>
@@ -234,6 +217,7 @@ export default function AccountBar({
               </button>
             )}
             {!wallet && <button onClick={run(onConnect)}>🦊 Kết nối ví MetaMask</button>}
+            <button onClick={run(onOpenQuick)}>⚡ Chơi nhanh{quick ? ' (đang bật)' : ''}</button>
             <button onClick={run(onOpenHistory)}>📜 Lịch sử giao dịch</button>
             <button onClick={run(onEditNickname)}>✏️ {user.nickname ? 'Đổi nickname' : 'Đặt nickname'}</button>
             <button onClick={run(onSwitchAccount)}>🔄 Đổi tài khoản Google</button>
