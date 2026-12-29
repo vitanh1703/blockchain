@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { formatEther, parseEther } from 'ethers'
-import { IS_PUBLIC_NETWORK, STATUS, STATUS_LABEL, sameAddress } from '../lib/caro'
+import { IS_PUBLIC_NETWORK, STATUS, STATUS_LABEL, ZERO_ADDRESS, sameAddress } from '../lib/caro'
 import TopPlayers from './TopPlayers'
 
 // Faucet Sepolia chỉ cho ít ETH mỗi ngày nên mức cược gợi ý nhỏ hơn
@@ -17,6 +17,50 @@ function parseBet(text) {
   }
 }
 
+/** Một dòng trong danh sách phòng chơi hoặc lịch sử trận. */
+function RoomItem({ g, me, nameOf, busy, onJoin, onCancel, onOpen }) {
+  const isX = sameAddress(g.playerX, me)
+  const mine = isX || sameAddress(g.playerO, me)
+  const waiting = g.status === STATUS.Waiting
+  const finished = g.status === STATUS.Finished
+  const label = (addr) => (sameAddress(addr, me) ? 'Bạn' : nameOf(addr))
+  return (
+    <div className={`bt-live-item ${mine ? 'is-mine' : ''}`}>
+      <div className="bt-live-marks">
+        <span className="bt-mini m1">X</span>
+        <span className={`bt-mini ${waiting ? 'is-empty' : 'm2'}`}>{waiting ? '?' : 'O'}</span>
+      </div>
+      <div className="bt-live-info">
+        <b>
+          #{g.id} · {label(g.playerX)}
+          {!waiting && ` vs ${label(g.playerO)}`}
+        </b>
+        <span>
+          <em className={`bt-status s${g.status}`}>
+            {!finished ? STATUS_LABEL[g.status] : g.winner === ZERO_ADDRESS ? '🤝 Hoà' : `🏆 ${label(g.winner)} thắng`}
+          </em>{' '}
+          · Cược {formatEther(g.betAmount)} ETH
+        </span>
+      </div>
+      {waiting && isX && (
+        <button className="bt-live-btn is-cancel" onClick={() => onCancel(g.id)} disabled={busy}>
+          Huỷ
+        </button>
+      )}
+      {waiting && !isX && (
+        <button className="bt-live-btn is-join" onClick={() => onJoin(g)} disabled={!me || busy}>
+          🪑 Vào
+        </button>
+      )}
+      {!waiting && (
+        <button className="bt-live-btn" onClick={() => onOpen(g.id)}>
+          {mine && g.status === STATUS.Playing ? '🎮 Chơi' : '👀 Xem'}
+        </button>
+      )}
+    </div>
+  )
+}
+
 export default function Lobby({ games, me, nameOf, busy, onCreate, onJoin, onCancel, onOpen, onShowLeaderboard, rankingAddress }) {
   const [bet, setBet] = useState(DEFAULT_BET)
   const betWei = parseBet(bet)
@@ -26,8 +70,12 @@ export default function Lobby({ games, me, nameOf, busy, onCreate, onJoin, onCan
     if (betWei != null) onCreate(betWei)
   }
 
-  const rooms = games.filter((g) => g.status !== STATUS.Cancelled)
+  const rooms = games.filter((g) => g.status === STATUS.Waiting || g.status === STATUS.Playing)
+  const history = games.filter((g) => g.status === STATUS.Finished)
   const openCount = rooms.filter((g) => g.status === STATUS.Waiting).length
+  const roomItem = (g) => (
+    <RoomItem key={g.id} g={g} me={me} nameOf={nameOf} busy={busy} onJoin={onJoin} onCancel={onCancel} onOpen={onOpen} />
+  )
 
   return (
     <div className="bt-lobby">
@@ -79,52 +127,20 @@ export default function Lobby({ games, me, nameOf, busy, onCreate, onJoin, onCan
             {openCount > 0 && <span className="bt-live-count">{openCount} đang chờ</span>}
           </div>
           {rooms.length === 0 ? (
-            <p className="bt-live-empty">Chưa có phòng nào. Hãy tạo phòng đầu tiên!</p>
+            <p className="bt-live-empty">Chưa có phòng nào đang mở. Hãy tạo phòng để chơi!</p>
           ) : (
             <div className="bt-live-list">
-              {rooms.map((g) => {
-                const isX = sameAddress(g.playerX, me)
-                const mine = isX || sameAddress(g.playerO, me)
-                const waiting = g.status === STATUS.Waiting
-                return (
-                  <div
-                    key={g.id}
-                    className={`bt-live-item ${mine ? 'is-mine' : ''} ${g.status === STATUS.Finished ? 'is-done' : ''}`}
-                  >
-                    <div className="bt-live-marks">
-                      <span className="bt-mini m1">X</span>
-                      <span className={`bt-mini ${waiting ? 'is-empty' : 'm2'}`}>{waiting ? '?' : 'O'}</span>
-                    </div>
-                    <div className="bt-live-info">
-                      <b>
-                        #{g.id} · {isX ? 'Bạn' : nameOf(g.playerX)}
-                        {!waiting && ` vs ${sameAddress(g.playerO, me) ? 'Bạn' : nameOf(g.playerO)}`}
-                      </b>
-                      <span>
-                        <em className={`bt-status s${g.status}`}>{STATUS_LABEL[g.status]}</em> · Cược {formatEther(g.betAmount)} ETH
-                      </span>
-                    </div>
-                    {waiting && isX && (
-                      <button className="bt-live-btn is-cancel" onClick={() => onCancel(g.id)} disabled={busy}>
-                        Huỷ
-                      </button>
-                    )}
-                    {waiting && !isX && (
-                      <button className="bt-live-btn is-join" onClick={() => onJoin(g)} disabled={!me || busy}>
-                        🪑 Vào
-                      </button>
-                    )}
-                    {!waiting && (
-                      <button className="bt-live-btn" onClick={() => onOpen(g.id)}>
-                        {mine && g.status === STATUS.Playing ? '🎮 Chơi' : '👀 Xem'}
-                      </button>
-                    )}
-                  </div>
-                )
-              })}
+              {rooms.map(roomItem)}
             </div>
           )}
         </div>
+
+        {history.length > 0 && (
+          <div className="bt-live">
+            <div className="bt-live-head">🕘 Lịch sử trận</div>
+            <div className="bt-live-list">{history.map(roomItem)}</div>
+          </div>
+        )}
       </div>
     </div>
   )

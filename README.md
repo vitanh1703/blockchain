@@ -348,7 +348,7 @@ npm test
 
 ### 2. Sảnh chờ
 ![Sảnh chờ](docs/screenshots/02-lobby.png)
-*Tạo phòng với mức cược, danh sách phòng đang chờ / đang đánh / đã kết thúc*
+*Tạo phòng với mức cược, danh sách phòng đang chờ / đang đánh, và mục Lịch sử trận cho ván đã kết thúc*
 
 ### 3. Ví game — Nạp / Rút / Chuyển
 ![Ví game](docs/screenshots/03-wallet-transfer.png)
