@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { formatEther, isAddress, parseEther } from 'ethers'
-import { sameAddress, shortAddress } from '../lib/caro'
+import { IS_PUBLIC_NETWORK, sameAddress, shortAddress } from '../lib/caro'
 
 const COPIED_MS = 1500
-const QUICK_AMOUNTS = ['0.05', '0.1', '0.5', '1']
+const QUICK_AMOUNTS = IS_PUBLIC_NETWORK ? ['0.005', '0.01', '0.02', '0.05'] : ['0.05', '0.1', '0.5', '1']
+// Phí mạng luôn trừ từ MetaMask, nên nạp cạn ví thì không rút hay nhận thưởng được nữa
+const GAS_RESERVE = parseEther('0.01')
 
 function fmt(wei, digits = 4) {
   return wei != null ? Number(formatEther(wei)).toFixed(digits).replace(/\.?0+$/, '') || '0' : '…'
@@ -64,7 +66,7 @@ export default function AccountBar({
 }) {
   const [open, setOpen] = useState(null) // 'wallet' | 'account' | null
   const [tab, setTab] = useState('cash') // 'cash' | 'transfer'
-  const [amount, setAmount] = useState('0.1')
+  const [amount, setAmount] = useState(QUICK_AMOUNTS[1])
   const [recipient, setRecipient] = useState('')
 
   const toggle = (which) => setOpen((o) => (o === which ? null : which))
@@ -81,6 +83,9 @@ export default function AccountBar({
     // số tiền không hợp lệ
   }
   const validAmount = value != null && value > 0n
+  const overEth = validAmount && ethBalance != null && value > ethBalance
+  const overWallet = validAmount && walletBalance != null && value > walletBalance
+  const lowGasAfterDeposit = IS_PUBLIC_NETWORK && validAmount && !overEth && ethBalance != null && ethBalance - value < GAS_RESERVE
   const target = resolveRecipient(recipient, names)
   const selfTransfer = wallet && target?.address && sameAddress(target.address, wallet.address)
   const canLinkCurrent = wallet && !sameAddress(user.walletAddress, wallet.address)
@@ -154,7 +159,7 @@ export default function AccountBar({
                 className="bt-input"
                 type="number"
                 min="0"
-                step="0.01"
+                step="0.001"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 aria-label="Số ETH"
@@ -170,21 +175,30 @@ export default function AccountBar({
               {tab === 'cash' ? (
                 <>
                   <div className="bt-actions">
-                    <button className="bt-btn is-primary" onClick={() => onDeposit(value)} disabled={busy || !validAmount}>
+                    <button className="bt-btn is-primary" onClick={() => onDeposit(value)} disabled={busy || !validAmount || overEth}>
                       Nạp
                     </button>
-                    <button className="bt-btn is-gold" onClick={() => onWithdraw(value)} disabled={busy || !validAmount}>
+                    <button className="bt-btn is-gold" onClick={() => onWithdraw(value)} disabled={busy || !validAmount || overWallet}>
                       Rút
                     </button>
                   </div>
+                  {overEth && <p className="bt-field-error">Không nạp được: MetaMask chỉ còn {fmt(ethBalance)} ETH.</p>}
+                  {overWallet && <p className="bt-field-error">Không rút được: ví game chỉ còn {fmt(walletBalance, 6)} ETH.</p>}
+                  {lowGasAfterDeposit && (
+                    <p className="bt-field-error">
+                      ⚠️ Nếu nạp, MetaMask chỉ còn {fmt(ethBalance - value)} ETH. Nên giữ ít nhất 0.01 ETH để trả phí khi rút
+                      tiền và nhận thưởng.
+                    </p>
+                  )}
                   <p className="bt-muted">Nạp: chuyển ETH từ MetaMask vào ví game. Rút: chuyển về MetaMask.</p>
                 </>
               ) : (
                 <>
+                  {overWallet && <p className="bt-field-error">Ví game chỉ còn {fmt(walletBalance, 6)} ETH.</p>}
                   <button
                     className="bt-btn is-primary"
                     onClick={() => onTransfer(target.address, value, target.label)}
-                    disabled={busy || !validAmount || !target?.address || selfTransfer}
+                    disabled={busy || !validAmount || overWallet || !target?.address || selfTransfer}
                   >
                     Chuyển {validAmount ? `${amount} ETH` : ''}
                   </button>
