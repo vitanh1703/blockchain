@@ -18,7 +18,7 @@ function parseBet(text) {
 }
 
 /** Một dòng trong danh sách phòng chơi hoặc lịch sử trận. */
-function RoomItem({ g, me, nameOf, busy, onJoin, onCancel, onOpen }) {
+function RoomItem({ g, me, guest, nameOf, busy, onJoin, onCancel, onOpen }) {
   const isX = sameAddress(g.playerX, me)
   const mine = isX || sameAddress(g.playerO, me)
   const waiting = g.status === STATUS.Waiting
@@ -47,7 +47,7 @@ function RoomItem({ g, me, nameOf, busy, onJoin, onCancel, onOpen }) {
           Huỷ
         </button>
       )}
-      {waiting && !isX && (
+      {waiting && !isX && !guest && (
         <button className="bt-live-btn is-join" onClick={() => onJoin(g)} disabled={!me || busy}>
           🪑 Vào
         </button>
@@ -61,7 +61,20 @@ function RoomItem({ g, me, nameOf, busy, onJoin, onCancel, onOpen }) {
   )
 }
 
-export default function Lobby({ games, me, nameOf, busy, onCreate, onJoin, onCancel, onOpen, onShowLeaderboard, rankingAddress }) {
+export default function Lobby({
+  games,
+  me,
+  guest,
+  nameOf,
+  busy,
+  onLogin,
+  onCreate,
+  onJoin,
+  onCancel,
+  onOpen,
+  onShowLeaderboard,
+  rankingAddress,
+}) {
   const [bet, setBet] = useState(DEFAULT_BET)
   const betWei = parseBet(bet)
 
@@ -74,7 +87,7 @@ export default function Lobby({ games, me, nameOf, busy, onCreate, onJoin, onCan
   const history = games.filter((g) => g.status === STATUS.Finished)
   const openCount = rooms.filter((g) => g.status === STATUS.Waiting).length
   const roomItem = (g) => (
-    <RoomItem key={g.id} g={g} me={me} nameOf={nameOf} busy={busy} onJoin={onJoin} onCancel={onCancel} onOpen={onOpen} />
+    <RoomItem key={g.id} g={g} me={me} guest={guest} nameOf={nameOf} busy={busy} onJoin={onJoin} onCancel={onCancel} onOpen={onOpen} />
   )
 
   return (
@@ -90,34 +103,43 @@ export default function Lobby({ games, me, nameOf, busy, onCreate, onJoin, onCan
           Đặt cược ETH, ai có <b>5 quân liên tiếp</b> trước là thắng. Smart contract giữ tiền cược và tự trả thưởng.
         </p>
 
-        <form className="bt-create" onSubmit={create}>
-          <label htmlFor="bet">Tiền cược mỗi bên</label>
-          <div className="bt-bet-input">
-            <input
-              id="bet"
-              className="bt-input"
-              type="number"
-              min="0"
-              step={IS_PUBLIC_NETWORK ? '0.001' : '0.01'}
-              value={bet}
-              onChange={(e) => setBet(e.target.value)}
-            />
-            <span>ETH</span>
+        {guest ? (
+          <div className="bt-create">
+            <button className="bt-cta" onClick={onLogin}>
+              ĐĂNG NHẬP ĐỂ CHƠI
+            </button>
+            <p className="bt-muted">Bạn đang xem với tư cách khách: xem được các ván đấu và bảng xếp hạng.</p>
           </div>
-          <div className="bt-chips">
-            {QUICK_BETS.map((b) => (
-              <button type="button" key={b} className={`bt-chip ${bet === b ? 'is-on' : ''}`} onClick={() => setBet(b)}>
-                {b}
-              </button>
-            ))}
-          </div>
-          <button className="bt-cta" type="submit" disabled={!me || busy || betWei == null}>
-            TẠO PHÒNG
-          </button>
-          <p className="bt-muted">
-            {me ? 'Ví game thiếu tiền thì phần còn thiếu được nạp từ MetaMask trong cùng giao dịch.' : 'Kết nối ví MetaMask ở góc trên để chơi.'}
-          </p>
-        </form>
+        ) : (
+          <form className="bt-create" onSubmit={create}>
+            <label htmlFor="bet">Tiền cược mỗi bên</label>
+            <div className="bt-bet-input">
+              <input
+                id="bet"
+                className="bt-input"
+                type="number"
+                min="0"
+                step={IS_PUBLIC_NETWORK ? '0.001' : '0.01'}
+                value={bet}
+                onChange={(e) => setBet(e.target.value)}
+              />
+              <span>ETH</span>
+            </div>
+            <div className="bt-chips">
+              {QUICK_BETS.map((b) => (
+                <button type="button" key={b} className={`bt-chip ${bet === b ? 'is-on' : ''}`} onClick={() => setBet(b)}>
+                  {b}
+                </button>
+              ))}
+            </div>
+            <button className="bt-cta" type="submit" disabled={!me || busy || betWei == null}>
+              TẠO PHÒNG
+            </button>
+            <p className="bt-muted">
+              {me ? 'Ví game thiếu tiền thì phần còn thiếu được nạp từ MetaMask trong cùng giao dịch.' : 'Kết nối ví MetaMask ở góc trên để chơi.'}
+            </p>
+          </form>
+        )}
 
         <TopPlayers me={rankingAddress} onShowAll={onShowLeaderboard} />
 
@@ -127,7 +149,7 @@ export default function Lobby({ games, me, nameOf, busy, onCreate, onJoin, onCan
             {openCount > 0 && <span className="bt-live-count">{openCount} đang chờ</span>}
           </div>
           {rooms.length === 0 ? (
-            <p className="bt-live-empty">Chưa có phòng nào đang mở. Hãy tạo phòng để chơi!</p>
+            <p className="bt-live-empty">Chưa có phòng nào đang mở.{!guest && ' Hãy tạo phòng để chơi!'}</p>
           ) : (
             <div className="bt-live-list">
               {rooms.map(roomItem)}

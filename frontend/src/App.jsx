@@ -73,10 +73,15 @@ const submitArgs = (gameId, moves) => [gameId, moves.map((m) => m.x), moves.map(
 const AUTH_FROM_URL = takeAuthResultFromUrl()
 if (AUTH_FROM_URL.token) saveToken(AUTH_FROM_URL.token)
 
+// Chế độ khách nằm trong địa chỉ (…/#guest) nên tải lại trang vẫn giữ và gửi link thẳng cho người khác được
+const GUEST_HASH = '#guest'
+const isGuestUrl = () => window.location.hash === GUEST_HASH
+
 function App() {
   const theme = useTheme()
   const [token, setToken] = useState(() => loadToken())
   const [user, setUser] = useState(null) // tài khoản Google: { email, name, avatarUrl, nickname, displayName, walletAddress }
+  const [guestUrl, setGuestUrl] = useState(isGuestUrl)
   const [authError, setAuthError] = useState(AUTH_FROM_URL.error)
   const [wallet, setWallet] = useState(null) // { signer, address, contract }
   const [names, setNames] = useState({}) // địa chỉ ví (chữ thường) -> tên hiển thị
@@ -92,6 +97,16 @@ function App() {
   const [notice, setNotice] = useState(null)
   const boardRef = useRef({ id: null, cells: null })
   const readFailsRef = useRef(0)
+
+  // Khách chỉ xem: sảnh, bàn cờ, bảng xếp hạng. Không có ví nên không tạo/vào phòng được.
+  const isGuest = guestUrl && !token
+  const canView = Boolean(user) || isGuest
+
+  useEffect(() => {
+    const onHash = () => setGuestUrl(isGuestUrl())
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
 
   // Lấy thông tin tài khoản từ token đã lưu
   useEffect(() => {
@@ -156,7 +171,7 @@ function App() {
 
   const inGame = activeId != null
   useEffect(() => {
-    if (!user) return
+    if (!canView) return
     // Đọc blockchain ngay rồi lặp lại; đang mở bàn cờ thì đọc nhanh hơn để thấy nước off-chain của đối thủ
     const first = setTimeout(refresh, 0)
     const id = setInterval(refresh, inGame ? GAME_POLL_MS : POLL_MS)
@@ -164,16 +179,16 @@ function App() {
       clearTimeout(first)
       clearInterval(id)
     }
-  }, [refresh, user, inGame])
+  }, [refresh, canView, inGame])
 
   // Tên hiển thị của mọi ví đã liên kết, lấy từ backend
   useEffect(() => {
-    if (!user) return
+    if (!canView) return
     const load = () => api('/users').then(setNames).catch(() => {})
     load()
     const id = setInterval(load, NAMES_POLL_MS)
     return () => clearInterval(id)
-  }, [user])
+  }, [canView])
 
   // Thông báo thành công tự ẩn; thông báo lỗi giữ đến khi bấm vào
   useEffect(() => {
@@ -195,7 +210,7 @@ function App() {
 
   // Đổi tài khoản trong MetaMask -> app tự theo ví mới
   useEffect(() => {
-    if (!window.ethereum) return
+    if (!window.ethereum || !user) return
     const onAccounts = (accounts) => (accounts.length ? connect() : setWallet(null))
     const onChain = () => window.location.reload()
     window.ethereum.on('accountsChanged', onAccounts)
@@ -204,13 +219,22 @@ function App() {
       window.ethereum.removeListener('accountsChanged', onAccounts)
       window.ethereum.removeListener('chainChanged', onChain)
     }
-  }, [connect])
+  }, [connect, user])
+
+  /** Khách bấm đăng nhập: về trang đăng nhập. */
+  function leaveGuest() {
+    setActiveId(null)
+    setModal(null)
+    if (isGuestUrl()) window.location.hash = ''
+  }
 
   async function logout() {
     await api('/auth/logout', { method: 'POST', token }).catch(() => {})
     saveToken(null)
     setToken(null)
     setUser(null)
+    setWallet(null)
+    leaveGuest()
     setActiveId(null)
     setModal(null)
   }
@@ -225,7 +249,7 @@ function App() {
     try {
       const { user } = await linkWallet(wallet.signer, token)
       setUser(user)
-      setNames((n) => ({ ...n, [user.walletAddress.toLowerCase()]: user.displayName }))
+      if (user.nickname) setNames((n) => ({ ...n, [user.walletAddress.toLowerCase()]: user.nickname }))
       setNotice({ type: 'ok', text: `Đã liên kết ví ${shortAddress(user.walletAddress)} với tài khoản` })
     } catch (err) {
       setNotice({ type: 'error', text: errorMessage(err) })
@@ -304,11 +328,15 @@ function App() {
     setActiveId(id)
   }
 
-  // Chưa đăng nhập: chỉ hiện trang đăng nhập Google
-  if (!token || !user) {
+  // Chưa đăng nhập và không phải khách: hiện trang đăng nhập
+  if (!canView) {
     return (
       <div className="bt-root">
-        {token && !authError ? <div className="bt-pending">Đang tải tài khoản…</div> : <LoginPage error={authError} />}
+        {token && !authError ? (
+          <div className="bt-pending">Đang tải tài khoản…</div>
+        ) : (
+          <LoginPage error={authError} onGuest={() => (window.location.hash = GUEST_HASH)} />
+        )}
       </div>
     )
   }
@@ -317,37 +345,48 @@ function App() {
   const topUpFor = (bet) => (walletBalance != null && walletBalance < bet ? bet - walletBalance : 0n)
   // Khoá phiên đăng ký vào contract khi tạo/vào phòng để ký nước đi không cần popup
   const sessionKey = () => getSessionWallet(wallet.address).address
-  const walletMismatch = wallet && !sameAddress(user.walletAddress, wallet.address)
+  const walletMismatch = wallet && !sameAddress(user?.walletAddress, wallet.address)
   // Nhận ra "bạn" trên bảng xếp hạng kể cả khi chưa mở MetaMask (dùng ví đã liên kết)
-  const myAddress = wallet?.address || user.walletAddress
+  const myAddress = wallet?.address || user?.walletAddress
 
   return (
     <div className="bt-root">
-      <AccountBar
-        user={user}
-        wallet={wallet}
-        names={names}
-        ethBalance={ethBalance}
-        walletBalance={walletBalance}
-        busy={busy}
-        onConnect={connect}
-        onLinkWallet={linkCurrentWallet}
-        onLogout={logout}
-        onSwitchAccount={switchGoogleAccount}
-        onEditNickname={() => setModal('nickname')}
-        onOpenHistory={() => setModal('history')}
-        onDeposit={(v) => send('Nạp tiền thành công', (c) => c.deposit({ value: v }))}
-        onWithdraw={(v) => send('Rút tiền thành công', (c) => c.withdraw(v))}
-        onTransfer={(to, v, label) => send(`Đã chuyển ${formatEther(v)} ETH cho ${label}`, (c) => c.transfer(to, v))}
-      />
+      {user ? (
+        <AccountBar
+          user={user}
+          wallet={wallet}
+          names={names}
+          ethBalance={ethBalance}
+          walletBalance={walletBalance}
+          busy={busy}
+          onConnect={connect}
+          onLinkWallet={linkCurrentWallet}
+          onLogout={logout}
+          onSwitchAccount={switchGoogleAccount}
+          onEditNickname={() => setModal('nickname')}
+          onOpenHistory={() => setModal('history')}
+          onDeposit={(v) => send('Nạp tiền thành công', (c) => c.deposit({ value: v }))}
+          onWithdraw={(v) => send('Rút tiền thành công', (c) => c.withdraw(v))}
+          onTransfer={(to, v, label) => send(`Đã chuyển ${formatEther(v)} ETH cho ${label}`, (c) => c.transfer(to, v))}
+        />
+      ) : (
+        <div className="bt-topright">
+          <span className="bt-guest-tag">👀 Khách</span>
+          <button className="bt-coin" onClick={leaveGuest}>
+            🔑 Đăng nhập
+          </button>
+        </div>
+      )}
 
       <div className="bt-side">
         <button className="bt-round-btn" onClick={() => setModal('leaderboard')} title="Bảng xếp hạng">
           🏆
         </button>
-        <button className="bt-round-btn" onClick={() => setModal('history')} title="Lịch sử giao dịch">
-          📜
-        </button>
+        {user && (
+          <button className="bt-round-btn" onClick={() => setModal('history')} title="Lịch sử giao dịch">
+            📜
+          </button>
+        )}
         <button className="bt-round-btn" onClick={() => setModal('rules')} title="Luật chơi">
           📖
         </button>
@@ -410,6 +449,8 @@ function App() {
         />
       ) : (
         <Lobby
+          guest={isGuest}
+          onLogin={leaveGuest}
           games={games}
           me={wallet?.address}
           nameOf={nameOf}

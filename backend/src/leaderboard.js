@@ -32,18 +32,18 @@ async function computeStats() {
 const router = express.Router();
 
 router.get('/leaderboard', async (req, res) => {
+  // API công khai: chỉ trả nickname, không trả tên và ảnh Google
   const users = await query(
-    'SELECT wallet_address, COALESCE(nickname, name) AS display_name, avatar_url FROM users WHERE wallet_address IS NOT NULL',
+    'SELECT wallet_address, nickname FROM users WHERE wallet_address IS NOT NULL AND nickname IS NOT NULL',
   );
-  const byWallet = Object.fromEntries(users.map((u) => [u.wallet_address, u]));
+  const nicknames = Object.fromEntries(users.map((u) => [u.wallet_address, u.nickname]));
   const rows = [...(await computeStats()).values()]
     .sort((a, b) => b.wins - a.wins || (b.profit > a.profit ? 1 : b.profit < a.profit ? -1 : 0) || a.games - b.games)
     .slice(0, 100)
     .map((s, i) => ({
       rank: i + 1,
       address: getAddress(s.address),
-      nickname: byWallet[s.address]?.display_name || null,
-      avatarUrl: byWallet[s.address]?.avatar_url || null,
+      nickname: nicknames[s.address] || null,
       games: s.games,
       wins: s.wins,
       losses: s.losses,

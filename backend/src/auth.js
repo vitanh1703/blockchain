@@ -207,12 +207,15 @@ router.post('/wallet/link', requireAuth, async (req, res) => {
   res.json({ user: publicUser(await findUser(req.user.id)) });
 });
 
-/** Bảng địa chỉ ví -> tên hiển thị (nickname, hoặc tên Google) cho sảnh, bàn cờ, bảng xếp hạng. */
+/**
+ * Bảng địa chỉ ví -> nickname cho sảnh, bàn cờ, bảng xếp hạng. Khách chưa đăng nhập cũng đọc được,
+ * nên không trả tên Google: ai chưa đặt nickname thì giao diện hiện địa chỉ ví rút gọn.
+ */
 router.get('/users', async (req, res) => {
   const rows = await query(
-    'SELECT wallet_address, COALESCE(nickname, name) AS display_name FROM users WHERE wallet_address IS NOT NULL',
+    'SELECT wallet_address, nickname FROM users WHERE wallet_address IS NOT NULL AND nickname IS NOT NULL',
   );
-  res.json(Object.fromEntries(rows.map((r) => [r.wallet_address, r.display_name])));
+  res.json(Object.fromEntries(rows.map((r) => [r.wallet_address, r.nickname])));
 });
 
 module.exports = { router, requireAuth, googleCallback };
