@@ -7,16 +7,23 @@ import TopPlayers from './TopPlayers'
 const QUICK_BETS = IS_PUBLIC_NETWORK ? ['0.005', '0.01', '0.02', '0.05'] : ['0.01', '0.05', '0.1', '0.5']
 const DEFAULT_BET = IS_PUBLIC_NETWORK ? '0.01' : '0.05'
 
+/** Số tiền cược (wei), hoặc null nếu để trống, bằng 0 hay sai định dạng. */
+function parseBet(text) {
+  try {
+    const wei = parseEther(text)
+    return wei > 0n ? wei : null
+  } catch {
+    return null
+  }
+}
+
 export default function Lobby({ games, me, nameOf, busy, onCreate, onJoin, onCancel, onOpen, onShowLeaderboard, rankingAddress }) {
   const [bet, setBet] = useState(DEFAULT_BET)
+  const betWei = parseBet(bet)
 
   function create(e) {
     e.preventDefault()
-    try {
-      onCreate(parseEther(bet))
-    } catch {
-      // số tiền không hợp lệ
-    }
+    if (betWei != null) onCreate(betWei)
   }
 
   const rooms = games.filter((g) => g.status !== STATUS.Cancelled)
@@ -56,7 +63,7 @@ export default function Lobby({ games, me, nameOf, busy, onCreate, onJoin, onCan
               </button>
             ))}
           </div>
-          <button className="bt-cta" type="submit" disabled={!me || busy}>
+          <button className="bt-cta" type="submit" disabled={!me || busy || betWei == null}>
             TẠO PHÒNG
           </button>
           <p className="bt-muted">
