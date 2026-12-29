@@ -881,3 +881,8 @@
 
 /* Hộp thoại cài MetaMask */
 .bt-install-btn { display: block; text-align: center; text-decoration: none; }
+
+/* Link trên dải thông báo mạng thử nghiệm và trên thông báo giao dịch */
+.bt-banner a { color: inherit; font-weight: 800; }
+.bt-alert-link { pointer-events: auto; align-self: center; padding: 6px 14px; border-radius: 999px; background: var(--bt-card); color: var(--bt-blue-dark); font-size: 13px; font-weight: 800; box-shadow: 0 4px 14px var(--bt-shadow); }
+:root[data-theme='dark'] .bt-alert-link { color: var(--bt-o); }

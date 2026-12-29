@@ -76,6 +76,8 @@ blockchain/
 │   │   ├── db.js                   # Kết nối MySQL, tạo bảng
 │   │   ├── auth.js                 # Đăng nhập Google, nickname, liên kết ví
 │   │   ├── indexer.js              # Đồng bộ kết quả trận từ blockchain vào MySQL
+│   │   ├── syncPlan.js             # Quyết định đọc tiếp từ block nào (reorg, chain reset)
+│   │   ├── config.js               # Mạng, địa chỉ web, callback Google
 │   │   ├── leaderboard.js          # API bảng xếp hạng
 │   │   └── contracts/CaroBetting.json  # Địa chỉ + ABI (sinh bởi deploy.js)
 │   ├── docker-compose.yml          # MySQL 8.4 (cổng 3307)
@@ -102,6 +104,7 @@ blockchain/
 │   │   └── main.jsx
 │   ├── vite.config.js              # Proxy /api → http://localhost:4000
 │   └── package.json
+├── render.yaml                     # Cấu hình deploy lên Render
 └── docs/screenshots/               # Ảnh giao diện
 ```
 
@@ -229,6 +232,42 @@ Contract là một file Solidity không import thư viện ngoài, dán thẳng 
    - `getHistoryCount` / `getHistory(user, 0, 10)`: xem lịch sử; terminal Remix hiện các event `Deposited`, `Transferred`, `Withdrawn`
 5. Muốn web dùng contract deploy từ Remix: sửa `address` trong `frontend/src/contracts/CaroBetting.json` và `backend/src/contracts/CaroBetting.json` (cùng mạng Ganache).
 
+### 7. Deploy lên Sepolia và hosting công khai
+
+Phần này không bắt buộc. Bản chạy trên máy với Ganache ở trên không bị ảnh hưởng.
+
+| Thành phần | Nơi chạy | Ghi chú |
+|---|---|---|
+| Smart contract | Sepolia (chainId 11155111) | ETH thử nghiệm, không có giá trị thật |
+| Backend + giao diện | Render (gói Free) | Ngủ sau 15 phút không ai dùng, lần mở sau đợi khoảng 1 phút |
+| Database | TiDB Cloud Starter | Tương thích MySQL, bắt buộc kết nối TLS |
+
+**Bước 1. Ví deploy.** Tạo một tài khoản **mới** trong MetaMask, xin ETH Sepolia tại [Google Cloud faucet](https://cloud.google.com/application/web3/faucet/ethereum/sepolia). Không dùng ví có tiền thật, không dùng khoá Ganache trong README này. Ví này cũng là ví nhận phí sàn 2%.
+
+```bash
+cd smart-contract
+cp .env.example .env         # điền DEPLOYER_PRIVATE_KEY
+npm run deploy:sepolia
+```
+
+Script ghi địa chỉ contract vào `CaroBetting.sepolia.json` ở `frontend/src/contracts/` và `backend/src/contracts/`. Commit và push **hai file này** (chỉ chứa địa chỉ và ABI công khai); không commit `.env`.
+
+**Bước 2. Database.** Trên [TiDB Cloud](https://tidbcloud.com) tạo một instance Starter, bấm **Connect**, tạo mật khẩu và ghi lại host, user, password. Backend tự tạo database và các bảng.
+
+**Bước 3. Render.** Trên [Render](https://render.com) chọn **New → Blueprint**, kết nối repo này. Render đọc `render.yaml` và hỏi các giá trị: `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+
+**Bước 4. Google.** Google Cloud Console → *Credentials* → OAuth client → thêm vào **Authorized redirect URIs**:
+
+```
+https://<ten-app>.onrender.com/auth/google/callback
+```
+
+Nếu OAuth đang ở chế độ *Testing* thì chỉ tài khoản trong danh sách *Test users* đăng nhập được.
+
+**Trước khi demo:** mở link trước vài phút để server thức dậy; chuẩn bị 2 trình duyệt/profile, mỗi bên một tài khoản Google và một ví có ít nhất 0.02 ETH Sepolia. Bảng xếp hạng cập nhật sau khoảng 1 phút vì hệ thống chờ 5 block xác nhận.
+
+Chạy bản Sepolia trên máy: đặt `DEPLOY_NETWORK=sepolia` trong cả `backend/.env` và `frontend/.env.local`.
+
 ---
 
 ## Tài khoản demo
@@ -297,7 +336,7 @@ cd smart-contract
 npm test
 ```
 
-15 test: nạp/rút, chuyển tiền và các trường hợp bị chặn, lịch sử giao dịch (thứ tự, số dư sau, phân trang), luật thắng 5 quân, hết giờ, đầu hàng, phí sàn, hoàn cược.
+21 test: nạp/rút, chuyển tiền và các trường hợp bị chặn, lịch sử giao dịch (thứ tự, số dư sau, phân trang), luật thắng 5 quân, hết giờ, đầu hàng, phí sàn, hoàn cược.
 
 ---
 

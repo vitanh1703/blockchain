@@ -9,7 +9,7 @@ const { OAuth2Client } = require('google-auth-library');
 const { getAddress, isAddress, verifyMessage } = require('ethers');
 const { query } = require('./db');
 
-const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+const { CLIENT_URL, GOOGLE_CALLBACK_URL } = require('./config');
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const STATE_TTL_MS = 10 * 60 * 1000;
 const NONCE_TTL_MS = 5 * 60 * 1000;
@@ -20,7 +20,7 @@ const google = googleConfigured
   ? new OAuth2Client({
       clientId: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-      redirectUri: process.env.GOOGLE_CALLBACK_URL || 'http://localhost:4000/auth/google/callback',
+      redirectUri: GOOGLE_CALLBACK_URL,
     })
   : null;
 

@@ -4,15 +4,24 @@ const fs = require('fs');
 const path = require('path');
 const { Contract, JsonRpcProvider } = require('ethers');
 const { query, getMeta, setMeta } = require('./db');
+const { nextSync } = require('./syncPlan');
+const { DEPLOY_NETWORK } = require('./config');
 
 const DEFAULT_RPC_URL = process.env.RPC_URL || 'http://127.0.0.1:8545';
-const DEPLOYMENT_FILE = path.join(__dirname, 'contracts', 'CaroBetting.json');
-const POLL_MS = 3000;
+// DEPLOY_NETWORK=sepolia: dùng contract trên mạng công cộng; không đặt: Ganache/Hardhat trên máy
+const IS_PUBLIC = Boolean(DEPLOY_NETWORK);
+const DEPLOYMENT_FILE = path.join(
+  __dirname,
+  'contracts',
+  IS_PUBLIC ? `CaroBetting.${DEPLOY_NETWORK}.json` : 'CaroBetting.json',
+);
+const POLL_MS = IS_PUBLIC ? 12000 : 3000;
 const MAX_RANGE = 2000; // số block tối đa mỗi lần query log
 
 let provider = null;
 let contract = null;
 let chainId = null;
+let deployBlock = 0;
 let deploymentMtime = 0;
 let lastError = null;
 
@@ -27,12 +36,16 @@ function loadDeployment() {
   if (!contract || stat.mtimeMs !== deploymentMtime) {
     // Dùng RPC của mạng đã deploy (Hardhat 8545 hoặc Ganache 7545)
     const deployment = JSON.parse(fs.readFileSync(DEPLOYMENT_FILE, 'utf8'));
-    const { address, abi, rpcUrl } = deployment;
+    const { address, abi } = deployment;
+    // RPC riêng có thể chứa API key trong URL nên không in ra log
+    const privateRpc = IS_PUBLIC && process.env.PUBLIC_RPC_URL;
+    const rpcUrl = privateRpc || deployment.rpcUrl || DEFAULT_RPC_URL;
     provider?.destroy();
-    provider = new JsonRpcProvider(rpcUrl || DEFAULT_RPC_URL, undefined, { staticNetwork: true, polling: false });
+    provider = new JsonRpcProvider(rpcUrl, deployment.chainId, { staticNetwork: true, polling: false });
     contract = new Contract(address, abi, provider);
     chainId = deployment.chainId;
-    console.log(`[indexer] Theo dõi contract ${address} tại ${rpcUrl || DEFAULT_RPC_URL}`);
+    deployBlock = deployment.deployBlock || 0;
+    console.log(`[indexer] Theo dõi contract ${address} tại ${privateRpc ? 'RPC riêng (PUBLIC_RPC_URL)' : rpcUrl}`);
     deploymentMtime = stat.mtimeMs;
   }
   return contract;
@@ -62,21 +75,26 @@ async function syncOnce() {
     await setMeta('contract', address);
   }
 
-  // Hardhat node khởi động lại => chain mới: block cũ không còn hoặc hash khác
   const lastBlock = await getMeta('lastBlock');
-  let from = lastBlock == null ? 0 : Number(lastBlock) + 1;
-  if (lastBlock != null) {
-    const block = await provider.getBlock(Number(lastBlock));
-    if (!block || block.hash !== (await getMeta('lastBlockHash'))) {
-      await resetMatches('blockchain đã bị reset');
-      from = 0;
-    }
+  const latest = await provider.getBlockNumber();
+  const { action, from: start, target } = nextSync({
+    isPublic: IS_PUBLIC,
+    deployBlock,
+    lastBlock: lastBlock == null ? null : Number(lastBlock),
+    lastHash: await getMeta('lastBlockHash'),
+    blockHash: lastBlock == null ? null : (await provider.getBlock(Number(lastBlock)))?.hash,
+    latest,
+  });
+  if (action === 'wait') return;
+  if (action === 'reset') await resetMatches('blockchain đã bị reset');
+  if (action === 'rewind') {
+    console.log(`[indexer] Mạng đổi các block cuối (reorg), đọc lại từ block ${start}`);
+    await query('DELETE FROM matches WHERE block_number >= ?', [start]);
   }
 
-  const latest = await provider.getBlockNumber();
-
-  while (from <= latest) {
-    const to = Math.min(latest, from + MAX_RANGE - 1);
+  let from = start;
+  while (from <= target) {
+    const to = Math.min(target, from + MAX_RANGE - 1);
     const events = await caro.queryFilter(caro.filters.GameEnded(), from, to);
     for (const ev of events) {
       const [gameId, winner, reward, reason] = ev.args;

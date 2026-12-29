@@ -10,6 +10,10 @@ import NicknameDialog from './components/NicknameDialog'
 import RulesModal from './components/RulesModal'
 import TxHistory from './components/TxHistory'
 import {
+  CONTRACT_URL,
+  FAUCET_URL,
+  IS_PUBLIC_NETWORK,
+  NETWORK_LABEL,
   SIZE,
   STATUS,
   connectWallet,
@@ -19,17 +23,22 @@ import {
   sameAddress,
   shortAddress,
   toGame,
+  txUrl,
 } from './lib/caro'
 import { api, goToGoogleLogin, linkWallet, loadToken, saveToken, takeAuthResultFromUrl } from './lib/api'
 import { fetchMoves, getSessionWallet, isFiveInRow, postMove, replay, signMove } from './lib/channel'
 import { useTheme } from './lib/theme'
 import './App.css'
 
-const POLL_MS = 2000
-const GAME_POLL_MS = 1000
+// Mạng công cộng ra block mỗi 12 giây và RPC miễn phí giới hạn số lần gọi, nên đọc thưa hơn
+const POLL_MS = IS_PUBLIC_NETWORK ? 6000 : 2000
+const GAME_POLL_MS = IS_PUBLIC_NETWORK ? 2000 : 1000
+// RPC công cộng thỉnh thoảng lỗi một lần rồi tự hết: chỉ báo khi lỗi liên tiếp
+const READ_FAILS_BEFORE_NOTICE = IS_PUBLIC_NETWORK ? 3 : 1
 const LOBBY_LIMIT = 50
 const NAMES_POLL_MS = 5000
 const NOTICE_MS = 3500
+const NOTICE_WITH_LINK_MS = 10000 // đủ thời gian bấm vào link giao dịch
 
 /**
  * Ghép trạng thái ván từ chain và các nước off-chain (relay) thành thứ hiển thị trên bàn cờ.
@@ -82,6 +91,7 @@ function App() {
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState(null)
   const boardRef = useRef({ id: null, cells: null })
+  const readFailsRef = useRef(0)
 
   // Lấy thông tin tài khoản từ token đã lưu
   useEffect(() => {
@@ -136,7 +146,10 @@ function App() {
         setActiveGame(game)
         setView(next)
       }
+      readFailsRef.current = 0
     } catch (err) {
+      readFailsRef.current += 1
+      if (readFailsRef.current < READ_FAILS_BEFORE_NOTICE) return
       setNotice({ type: 'error', text: `Không đọc được dữ liệu từ blockchain: ${errorMessage(err)}` })
     }
   }, [wallet, activeId])
@@ -165,7 +178,7 @@ function App() {
   // Thông báo thành công tự ẩn; thông báo lỗi giữ đến khi bấm vào
   useEffect(() => {
     if (notice?.type !== 'ok') return
-    const id = setTimeout(() => setNotice(null), NOTICE_MS)
+    const id = setTimeout(() => setNotice(null), notice.url ? NOTICE_WITH_LINK_MS : NOTICE_MS)
     return () => clearTimeout(id)
   }, [notice])
 
@@ -235,7 +248,7 @@ function App() {
     try {
       const tx = await makeTx(wallet.contract)
       await tx.wait()
-      if (successText) setNotice({ type: 'ok', text: successText })
+      if (successText) setNotice({ type: 'ok', text: successText, url: txUrl(tx.hash) })
       await refresh()
       return true
     } catch (err) {
@@ -347,6 +360,21 @@ function App() {
         </button>
       </div>
 
+      {IS_PUBLIC_NETWORK && !activeId && (
+        <div className="bt-banner">
+          <span>
+            🧪 Đang chạy trên mạng thử nghiệm <b>{NETWORK_LABEL}</b>: ETH ở đây không có giá trị thật. Mỗi giao dịch mất
+            khoảng 12 giây hoặc hơn.
+          </span>
+          <a href={FAUCET_URL} target="_blank" rel="noopener noreferrer">
+            Xin ETH miễn phí ↗
+          </a>
+          <a href={CONTRACT_URL} target="_blank" rel="noopener noreferrer">
+            Xem contract ↗
+          </a>
+        </div>
+      )}
+
       {walletMismatch && (
         <div className="bt-banner">
           <span>
@@ -405,6 +433,11 @@ function App() {
             {notice.type === 'error' ? '⚠️ ' : '✅ '}
             {notice.text}
           </button>
+          {notice.url && (
+            <a className="bt-alert-link" href={notice.url} target="_blank" rel="noopener noreferrer">
+              Xem giao dịch trên Etherscan ↗
+            </a>
+          )}
         </div>
       )}
       {busy && <div className="bt-pending">Đang chờ xác nhận…</div>}

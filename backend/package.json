@@ -5,6 +5,7 @@
   "main": "src/index.js",
   "scripts": {
     "dev": "node --watch-path=src --watch-path=.env src/index.js",
+    "test": "node --test test/*.test.js",
     "start": "node src/index.js"
   },
   "keywords": [],

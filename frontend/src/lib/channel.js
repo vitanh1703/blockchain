@@ -6,7 +6,7 @@
 // ký được nước đi của chính ván đó, không chuyển được tiền. Nếu mất khoá (đổi máy, xoá dữ liệu trình duyệt)
 // thì ký bằng MetaMask thay thế.
 import { AbiCoder, Wallet, ZeroAddress, ZeroHash, getBytes, keccak256 } from 'ethers'
-import deployment from '../contracts/CaroBetting.json'
+import deployment from '@deployment'
 import { SIZE, sameAddress } from './caro'
 import { api } from './api'
 

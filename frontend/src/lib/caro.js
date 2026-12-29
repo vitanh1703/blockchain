@@ -1,6 +1,6 @@
 import { AbiCoder, BrowserProvider, Contract, JsonRpcProvider, formatEther } from 'ethers'
-// File này được sinh ra bởi `npm run deploy` trong smart-contract/
-import deployment from '../contracts/CaroBetting.json'
+// File này được sinh ra bởi `npm run deploy…` trong smart-contract/, chọn theo mạng trong vite.config.js
+import deployment from '@deployment'
 
 export const SIZE = 15
 export const STATUS = { Waiting: 0, Playing: 1, Finished: 2, Cancelled: 3 }
@@ -11,6 +11,15 @@ export const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000'
 // Mạng được chọn lúc deploy (Hardhat hoặc Ganache); VITE_RPC_URL dùng để ghi đè nếu cần
 const RPC_URL = import.meta.env.VITE_RPC_URL || deployment.rpcUrl || 'http://127.0.0.1:8545'
 export const NETWORK_LABEL = deployment.networkLabel || 'Hardhat Local'
+// Chỉ mạng công cộng (Sepolia) mới có trang xem giao dịch
+const EXPLORER_URL = deployment.explorerUrl || null
+export const IS_PUBLIC_NETWORK = Boolean(EXPLORER_URL)
+export const CONTRACT_URL = EXPLORER_URL && `${EXPLORER_URL}/address/${deployment.address}`
+export const FAUCET_URL = 'https://cloud.google.com/application/web3/faucet/ethereum/sepolia'
+
+export function txUrl(hash) {
+  return EXPLORER_URL && hash ? `${EXPLORER_URL}/tx/${hash}` : null
+}
 
 // Đọc dữ liệu trực tiếp từ node (nhanh, không phụ thuộc MetaMask)
 export const readProvider = new JsonRpcProvider(RPC_URL, deployment.chainId, { staticNetwork: true })
@@ -55,6 +64,7 @@ async function ensureChain() {
           chainId,
           chainName: NETWORK_LABEL,
           rpcUrls: [RPC_URL],
+          ...(EXPLORER_URL && { blockExplorerUrls: [EXPLORER_URL] }),
           nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
         },
       ],

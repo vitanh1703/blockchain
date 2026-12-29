@@ -5,6 +5,8 @@ const config = {
   port: Number(process.env.DB_PORT || 3307),
   user: process.env.DB_USER || 'caro',
   password: process.env.DB_PASSWORD || 'caro',
+  // TiDB Cloud và các MySQL trên mạng bắt buộc kết nối mã hoá
+  ...(process.env.DB_SSL === 'true' && { ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true } }),
 };
 const DB_NAME = process.env.DB_NAME || 'caro_betting';
 

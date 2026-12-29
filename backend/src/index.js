@@ -1,6 +1,9 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const fs = require('fs');
+const path = require('path');
+const { CLIENT_URL } = require('./config');
 const { initDb, DB_NAME, dbConfig } = require('./db');
 const auth = require('./auth');
 const leaderboard = require('./leaderboard');
@@ -10,7 +13,7 @@ const { startIndexer } = require('./indexer');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
+app.use(cors({ origin: CLIENT_URL }));
 app.use(express.json());
 
 app.get('/api/health', (req, res) => {
@@ -22,6 +25,11 @@ app.get('/auth/google/callback', auth.googleCallback);
 app.use('/api', auth.router);
 app.use('/api', leaderboard.router);
 app.use('/api', moves.router);
+
+// Khi deploy: backend phục vụ luôn giao diện đã build nên cả web chỉ cần một địa chỉ.
+// Chạy local thì Vite phục vụ giao diện, thư mục này thường không có.
+const FRONTEND_DIST = path.join(__dirname, '..', '..', 'frontend', 'dist');
+if (fs.existsSync(FRONTEND_DIST)) app.use(express.static(FRONTEND_DIST));
 
 app.use((req, res) => {
   res.status(404).json({ message: 'Không tìm thấy' });

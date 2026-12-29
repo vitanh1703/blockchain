@@ -1,0 +1,32 @@
+# Blueprint của Render: một service chạy cả API lẫn giao diện. Hướng dẫn: README, mục "Deploy lên Sepolia".
+# Biến có sync: false được nhập trên trang Render, không ghi giá trị vào file này.
+services:
+  - type: web
+    name: caro-betting
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --prefix backend && npm ci --include=dev --prefix frontend && npm run build --prefix frontend
+    startCommand: npm start --prefix backend
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DEPLOY_NETWORK
+        value: sepolia
+      - key: DB_SSL
+        value: "true"
+      - key: DB_PORT
+        value: "4000"
+      - key: DB_NAME
+        value: caro_betting
+      - key: DB_HOST
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false

@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { formatEther, parseEther } from 'ethers'
-import { STATUS, STATUS_LABEL, sameAddress } from '../lib/caro'
+import { IS_PUBLIC_NETWORK, STATUS, STATUS_LABEL, sameAddress } from '../lib/caro'
 import TopPlayers from './TopPlayers'
 
-const QUICK_BETS = ['0.01', '0.05', '0.1', '0.5']
+// Faucet Sepolia chỉ cho ít ETH mỗi ngày nên mức cược gợi ý nhỏ hơn
+const QUICK_BETS = IS_PUBLIC_NETWORK ? ['0.005', '0.01', '0.02', '0.05'] : ['0.01', '0.05', '0.1', '0.5']
+const DEFAULT_BET = IS_PUBLIC_NETWORK ? '0.01' : '0.05'
 
 export default function Lobby({ games, me, nameOf, busy, onCreate, onJoin, onCancel, onOpen, onShowLeaderboard, rankingAddress }) {
-  const [bet, setBet] = useState('0.05')
+  const [bet, setBet] = useState(DEFAULT_BET)
 
   function create(e) {
     e.preventDefault()
@@ -41,7 +43,7 @@ export default function Lobby({ games, me, nameOf, busy, onCreate, onJoin, onCan
               className="bt-input"
               type="number"
               min="0"
-              step="0.01"
+              step={IS_PUBLIC_NETWORK ? '0.001' : '0.01'}
               value={bet}
               onChange={(e) => setBet(e.target.value)}
             />

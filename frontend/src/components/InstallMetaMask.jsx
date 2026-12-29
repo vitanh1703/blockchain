@@ -1,4 +1,4 @@
-import { metaMaskInstallLink } from '../lib/caro'
+import { IS_PUBLIC_NETWORK, metaMaskInstallLink } from '../lib/caro'
 
 /** Hiện khi bấm "Kết nối ví" mà trình duyệt chưa có MetaMask. */
 export default function InstallMetaMask({ onClose }) {
@@ -22,7 +22,11 @@ export default function InstallMetaMask({ onClose }) {
             Cài MetaMask từ {store} ↗
           </a>
           <ul>
-            <li>Sau khi cài, tạo ví mới hoặc nhập private key tài khoản Ganache (xem README).</li>
+            <li>
+              {IS_PUBLIC_NETWORK
+                ? 'Sau khi cài, tạo ví mới rồi xin ETH Sepolia miễn phí (link ở sảnh chờ).'
+                : 'Sau khi cài, tạo ví mới hoặc nhập private key tài khoản Ganache (xem README).'}
+            </li>
             <li>Quay lại tab này và bấm nút bên dưới để tải lại trang.</li>
           </ul>
           <button className="bt-btn is-ghost" onClick={() => window.location.reload()}>
