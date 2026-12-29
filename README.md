@@ -12,7 +12,6 @@
 - **Lịch sử giao dịch lưu trên blockchain**: loại giao dịch, số tiền, người đối ứng, số dư sau giao dịch, thời gian
 - **Cờ Caro đặt cược**: tạo/vào/huỷ phòng, đánh cờ off-chain bằng state channel (cả ván chỉ 3 giao dịch), đưa ván lên chain khi đối thủ treo máy, hết giờ, đầu hàng, trả thưởng tự động (phí sàn 2%)
 - **Đăng nhập bằng Google** (OAuth 2.0), chuyển qua lại giữa các tài khoản
-- **Chế độ khách**: xem sảnh, ván đấu, lịch sử trận và bảng xếp hạng mà không cần đăng nhập (thêm `/#guest` vào sau địa chỉ web để gửi link vào thẳng)
 - **Liên kết ví MetaMask** với tài khoản bằng chữ ký số (chứng minh sở hữu ví)
 - **Bảng xếp hạng** đồng bộ từ sự kiện của smart contract (không thể làm giả); **Top 5 cao thủ** hiện ngay ở sảnh chờ
 - Nickname, giao diện sáng/tối, màu nền theo mùa, hỗ trợ điện thoại

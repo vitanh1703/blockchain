@@ -208,7 +208,7 @@ router.post('/wallet/link', requireAuth, async (req, res) => {
 });
 
 /**
- * Bảng địa chỉ ví -> nickname cho sảnh, bàn cờ, bảng xếp hạng. Khách chưa đăng nhập cũng đọc được,
+ * Bảng địa chỉ ví -> nickname cho sảnh, bàn cờ, bảng xếp hạng. API này không cần đăng nhập
  * nên không trả tên Google: ai chưa đặt nickname thì giao diện hiện địa chỉ ví rút gọn.
  */
 router.get('/users', async (req, res) => {

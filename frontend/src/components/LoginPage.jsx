@@ -10,7 +10,7 @@ const GoogleIcon = () => (
   </svg>
 )
 
-export default function LoginPage({ error, onGuest }) {
+export default function LoginPage({ error }) {
   const [configured, setConfigured] = useState(null)
 
   useEffect(() => {
@@ -42,9 +42,6 @@ export default function LoginPage({ error, onGuest }) {
             backend chưa chạy.
           </p>
         )}
-        <button className="bt-btn is-ghost bt-guest-btn" onClick={onGuest}>
-          👀 Xem thử, không cần đăng nhập
-        </button>
         <p className="bt-muted">
           Sau khi đăng nhập, kết nối ví MetaMask để nạp tiền và đặt cược. Ví được liên kết với tài khoản Google của bạn.
         </p>
