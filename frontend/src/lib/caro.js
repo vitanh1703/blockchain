@@ -72,6 +72,20 @@ async function ensureChain() {
   }
 }
 
+/**
+ * Điện thoại/máy tính bảng: ví nằm trong app riêng, Chrome/Safari không có window.ethereum
+ * dù đã cài MetaMask. iPadOS tự nhận là Macintosh nên phải xét thêm màn hình cảm ứng.
+ */
+export function isMobile() {
+  const ua = navigator.userAgent
+  return /Android|iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
+}
+
+/** Link mở web trong trình duyệt của app MetaMask, kèm mã chuyển phiên đăng nhập (dùng một lần). */
+export function metaMaskAppLink(code) {
+  return `https://link.metamask.io/dapp/${window.location.host}/api/auth/handoff/${code}`
+}
+
 /** Link cài MetaMask phù hợp trình duyệt đang dùng. */
 export function metaMaskInstallLink() {
   const ua = navigator.userAgent

@@ -5,6 +5,7 @@ import BotGame from './components/BotGame'
 import Lobby from './components/Lobby'
 import GameBoard from './components/GameBoard'
 import InstallMetaMask from './components/InstallMetaMask'
+import OpenInMetaMask from './components/OpenInMetaMask'
 import Leaderboard from './components/Leaderboard'
 import LoginPage from './components/LoginPage'
 import NicknameDialog from './components/NicknameDialog'
@@ -20,6 +21,7 @@ import {
   STATUS,
   connectWallet,
   errorMessage,
+  isMobile,
   readContract,
   readProvider,
   sameAddress,
@@ -553,7 +555,12 @@ function App() {
           onClose={() => setModal(null)}
         />
       )}
-      {modal === 'install' && <InstallMetaMask onClose={() => setModal(null)} />}
+      {modal === 'install' &&
+        (isMobile() ? (
+          <OpenInMetaMask hasQuickWallet={Boolean(quick.wallet)} onClose={() => setModal(null)} />
+        ) : (
+          <InstallMetaMask onClose={() => setModal(null)} />
+        ))}
       {modal === 'history' && <TxHistory me={wallet?.address} nameOf={nameOf} onClose={() => setModal(null)} />}
       {modal === 'nickname' && (
         <NicknameDialog current={user.nickname} onSave={saveNickname} onClose={() => setModal(null)} />

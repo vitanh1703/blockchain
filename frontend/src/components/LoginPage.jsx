@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, goToGoogleLogin } from '../lib/api'
+import { isMobile } from '../lib/caro'
 
 const GoogleIcon = () => (
   <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
@@ -40,6 +41,12 @@ export default function LoginPage({ error }) {
           <p className="bt-field-error">
             Backend chưa cấu hình đăng nhập Google (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET trong backend/.env), hoặc
             backend chưa chạy.
+          </p>
+        )}
+        {window.ethereum && isMobile() && (
+          <p className="bt-field-error">
+            Google không cho đăng nhập trong trình duyệt của app ví. Hãy mở trang này bằng Chrome hoặc Safari, đăng nhập
+            rồi bấm <b>Kết nối ví</b> để quay lại đây.
           </p>
         )}
         <p className="bt-muted">

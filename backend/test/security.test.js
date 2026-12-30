@@ -83,6 +83,32 @@ test('đăng xuất làm phiên cũ hết hiệu lực', () =>
     assert.equal((await call('/api/me', { headers })).status, 401);
   }));
 
+test('chuyển phiên sang trình duyệt của MetaMask: mã chỉ dùng được một lần và có hạn', (t) =>
+  withServer(authApp, async (call) => {
+    assert.equal((await call('/api/auth/handoff', { method: 'POST' })).status, 401);
+    const headers = { cookie: pair(cookieOf((await login(call)).res, '__Host-caro_session')) };
+    const newCode = async () => (await (await call('/api/auth/handoff', { method: 'POST', headers })).json()).code;
+
+    const code = await newCode();
+    const opened = await call(`/api/auth/handoff/${code}`);
+    assert.equal(opened.headers.get('location'), 'https://caro.test/#login=ok');
+    const cookie = pair(cookieOf(opened, '__Host-caro_session'));
+    assert.notEqual(cookie, headers.cookie);
+    assert.equal((await call('/api/me', { headers: { cookie } })).status, 200);
+
+    // Dùng lại mã: người lạ bị từ chối, trình duyệt đã có phiên (tải lại trang) thì vào thẳng
+    const reused = await call(`/api/auth/handoff/${code}`);
+    assert.match(reused.headers.get('location'), /#error=/);
+    assert.equal(cookieOf(reused, '__Host-caro_session'), undefined);
+    const reloaded = await call(`/api/auth/handoff/${code}`, { headers: { cookie } });
+    assert.equal(reloaded.headers.get('location'), 'https://caro.test/');
+
+    const expired = await newCode();
+    const now = Date.now();
+    t.mock.method(Date, 'now', () => now + 6 * 60 * 1000);
+    assert.match((await call(`/api/auth/handoff/${expired}`)).headers.get('location'), /#error=/);
+  }));
+
 test('state của trình duyệt khác bị từ chối', () =>
   withServer(authApp, async (call) => {
     const attacker = await login(call);

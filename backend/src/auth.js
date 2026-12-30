@@ -17,6 +17,7 @@ const STATE_COOKIE = 'caro_oauth_state';
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const STATE_TTL_MS = 10 * 60 * 1000;
 const NONCE_TTL_MS = 5 * 60 * 1000;
+const HANDOFF_TTL_MS = 5 * 60 * 1000;
 const NICKNAME_RE = /^[\p{L}\p{N}_]{3,20}$/u;
 
 const googleConfigured = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
@@ -29,6 +30,7 @@ const google = googleConfigured
   : null;
 
 const pendingLinks = new Map(); // user_id -> { address, message, expiresAt }
+const handoffs = new Map(); // mã dùng một lần -> { userId, expiresAt }
 
 /** Database chỉ lưu bản băm: lộ bảng sessions cũng không dùng được để đăng nhập. */
 const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
@@ -51,8 +53,20 @@ async function findUser(id) {
   return rows[0] || null;
 }
 
-/** Middleware: gắn req.user nếu cookie phiên đăng nhập hợp lệ. */
-async function requireAuth(req, res, next) {
+/** Tạo phiên đăng nhập mới và đặt cookie cho trình duyệt này. */
+async function startSession(res, userId) {
+  const token = crypto.randomBytes(32).toString('hex');
+  await query('INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)', [
+    hashToken(token),
+    userId,
+    Date.now() + SESSION_TTL_MS,
+  ]);
+  await query('DELETE FROM sessions WHERE expires_at < ?', [Date.now()]);
+  setCookie(res, SESSION_COOKIE, token, SESSION_TTL_MS);
+}
+
+/** Phiên đăng nhập trong cookie: { user, sessionId }, hoặc null nếu không có hay đã hết hạn. */
+async function findSession(req) {
   const cookie = readCookie(req, SESSION_COOKIE);
   const sessionId = cookie && hashToken(cookie);
   const rows = sessionId
@@ -61,9 +75,14 @@ async function requireAuth(req, res, next) {
         [sessionId, Date.now()],
       )
     : [];
-  if (!rows[0]) return res.status(401).json({ message: 'Chưa đăng nhập hoặc phiên đã hết hạn' });
-  req.user = rows[0];
-  req.sessionId = sessionId;
+  return rows[0] ? { user: rows[0], sessionId } : null;
+}
+
+/** Middleware: gắn req.user nếu cookie phiên đăng nhập hợp lệ. */
+async function requireAuth(req, res, next) {
+  const session = await findSession(req);
+  if (!session) return res.status(401).json({ message: 'Chưa đăng nhập hoặc phiên đã hết hạn' });
+  Object.assign(req, session);
   next();
 }
 
@@ -108,14 +127,7 @@ async function googleCallback(req, res) {
     );
     const [user] = await query('SELECT id FROM users WHERE google_id = ?', [p.sub]);
 
-    const token = crypto.randomBytes(32).toString('hex');
-    await query('INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)', [
-      hashToken(token),
-      user.id,
-      Date.now() + SESSION_TTL_MS,
-    ]);
-    await query('DELETE FROM sessions WHERE expires_at < ?', [Date.now()]);
-    setCookie(res, SESSION_COOKIE, token, SESSION_TTL_MS);
+    await startSession(res, user.id);
     res.redirect(`${CLIENT_URL}/#login=ok`);
   } catch (err) {
     console.error('[auth] Đăng nhập Google thất bại:', err.message);
@@ -137,6 +149,34 @@ router.post('/auth/logout', requireAuth, async (req, res) => {
   await query('DELETE FROM sessions WHERE token = ?', [req.sessionId]);
   clearCookie(res, SESSION_COOKIE);
   res.json({ ok: true });
+});
+
+/**
+ * Chuyển phiên đăng nhập sang trình duyệt của app MetaMask trên điện thoại: trình duyệt đó không dùng
+ * chung cookie với Chrome/Safari, và Google chặn đăng nhập trong đó (403 disallowed_useragent).
+ * Mã đi qua link nên chỉ dùng được một lần và hết hạn nhanh.
+ */
+router.post('/auth/handoff', requireAuth, (req, res) => {
+  for (const [code, h] of handoffs) {
+    if (h.expiresAt < Date.now() || h.userId === req.user.id) handoffs.delete(code);
+  }
+  const code = crypto.randomBytes(32).toString('hex');
+  handoffs.set(code, { userId: req.user.id, expiresAt: Date.now() + HANDOFF_TTL_MS });
+  res.json({ code });
+});
+
+router.get('/auth/handoff/:code', async (req, res) => {
+  const handoff = handoffs.get(req.params.code);
+  handoffs.delete(req.params.code);
+  res.set('Cache-Control', 'no-store');
+  if (handoff && handoff.expiresAt >= Date.now()) {
+    await startSession(res, handoff.userId);
+    return res.redirect(`${CLIENT_URL}/#login=ok`);
+  }
+  // Tải lại trang bằng link cũ: đã có phiên thì vào thẳng
+  if (await findSession(req)) return res.redirect(`${CLIENT_URL}/`);
+  const message = 'Link mở bằng MetaMask đã hết hạn. Hãy quay lại Chrome/Safari và bấm "Kết nối ví" lần nữa';
+  res.redirect(`${CLIENT_URL}/#error=${encodeURIComponent(message)}`);
 });
 
 router.get('/me', requireAuth, (req, res) => {

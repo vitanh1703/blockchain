@@ -119,7 +119,7 @@ blockchain/
 - **Node.js**: v22 trở lên (đã chạy trên v24)
 - **npm**
 - **Docker Desktop**: để chạy MySQL (hoặc MySQL 8 cài sẵn — sửa `DB_*` trong `.env`)
-- **MetaMask**: extension cho trình duyệt
+- **MetaMask**: extension cho trình duyệt; trên điện thoại dùng app MetaMask (đăng nhập ở Chrome/Safari, bấm **Kết nối ví** rồi **Mở bằng MetaMask**)
 - **Ganache**: dùng bản CLI có sẵn trong dự án (`npm run ganache`) hoặc Ganache GUI
 
 ### 1. Clone repository và cài đặt
